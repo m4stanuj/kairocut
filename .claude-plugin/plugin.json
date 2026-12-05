@@ -1,0 +1,18 @@
+{
+  "name": "m4st-video-director",
+  "version": "1.0.0",
+  "description": "All-in-one AI Video Production Studio plugin, MCP server, and 12-repo skill stack (yt-dlp, faster-whisper, whisperX, FFmpeg, ghost-editor, claude-shorts, hyperframes, Remotion, Motion, Three.js, Kdenlive).",
+  "author": {
+    "name": "Mast Anuj",
+    "url": "https://github.com/m4stanuj"
+  },
+  "repository": "https://github.com/m4stanuj/m4st-video-agent-stack",
+  "license": "MIT",
+  "skills": ["./SKILL.md"],
+  "mcpServers": {
+    "m4st-video-director": {
+      "command": "python",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/mcp/video_director_server.py"]
+    }
+  }
+}

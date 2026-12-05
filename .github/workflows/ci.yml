@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install ffmpeg & python test deps
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          pip install -q fastmcp pytest ruff
+      - name: Lint & JSON check
+        run: |
+          ruff check mcp/ tests/
+          python -m json.tool stack.json > /dev/null
+          python -m json.tool .claude-plugin/plugin.json > /dev/null
+          python -m json.tool mcp_config.example.json > /dev/null
+      - name: Run E2E synthetic clip test
+        run: pytest -v
