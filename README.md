@@ -7,7 +7,7 @@
 
 ## Watch the demos
 
-These short MP4s come with the renderer and an original synthesized score. Click a frame or title to open its video. The [reference gallery](#creator-reference-gallery) also links to all nine supplied Priyaansh clips.
+These short MP4s come with the renderer and an original synthesized score. Click a frame or title to open its video. The [creator video index](REFERENCE-VIDEOS.md) links to 44 additional examples from Priyaansh, including all nine supplied clips.
 
 | Lyric motion · 6 s | Beat cut · 6 s | Captioned portrait · 5 s |
 | --- | --- | --- |
@@ -82,7 +82,7 @@ For Claude Code, the local plugin manifest lives in [.claude-plugin/plugin.json]
 
 ## Creator reference gallery
 
-All nine supplied clips link to their original MP4s hosted by **Priyaansh / aansh.ai**. The credited artists, shows, and streamers are listed beside the relevant examples.
+These nine supplied clips are featured below. The [full 44-video index](REFERENCE-VIDEOS.md) includes all six clipping comparisons, the motion gallery, the ISRO 3D explainer, and the homepage montage. The clips link to their original MP4s hosted by **Priyaansh / aansh.ai**. The credited artists, shows, and streamers are listed beside the relevant examples.
 
 | Watch the original example | What to look for | Source credit |
 | --- | --- | --- |

@@ -4,7 +4,7 @@ KairoCut is maintained by [Mast Anuj](https://github.com/m4stanuj). The illustra
 
 ## Creative references
 
-- [Priyaansh / aansh.ai](https://priyaanshai.vercel.app/) — motion and lyric demos, inspect-before-render workflow, vertical caption framing, clipping layouts, beat edits, and the Blender workflow. The original demo gallery and individual credits are linked in the [README](README.md#creator-reference-gallery).
+- [Priyaansh / aansh.ai](https://priyaanshai.vercel.app/) — motion and lyric demos, inspect-before-render workflow, vertical caption framing, clipping layouts, beat edits, and the Blender workflow. See the [full video index](REFERENCE-VIDEOS.md) for source videos and individual credits.
 - The portrait and motion studies use original drawings and a generated soundtrack. They are examples of the workflows, with no dependencies on the referenced media.
 
 ## Runtime tools
