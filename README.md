@@ -1,115 +1,109 @@
-# KairoCut (`m4stanuj/kairocut`)
+# KairoCut
+
+**Cut on the cue. Check the frame.** KairoCut gives coding agents local video tools over MCP and a Python CLI. Detect quiet gaps and audio hits, trim dead air, burn timed captions, and check a contact sheet before export.
 
 [![CI](https://github.com/m4stanuj/kairocut/actions/workflows/ci.yml/badge.svg)](https://github.com/m4stanuj/kairocut/actions/workflows/ci.yml)
-![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)
-![MCP Ready](https://img.shields.io/badge/MCP-FastMCP-22d3ee)
+[![MIT License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-> **Kairos** *(the exact decisive beat)* + **Cut** — One plug-and-play **MCP + Plugin + Skill Stack** that turns **any coding agent** (`Antigravity`, `Claude Code`, `Codex`, `OpenCode`) into an end-to-end **AI Video Production Studio**.
+## Watch the demos
 
-Download footage, align word-level Hinglish/English captions, detect music beats, remove dead silences, compose 5+ viral reel/lyric styles, enforce Instagram 9:16 safe zones, and **inspect a 2×2 contact sheet before rendering**.
+These short MP4s come with the renderer and an original synthesized score. Click a frame or title to open its video. The [reference gallery](#creator-reference-gallery) also links to all nine supplied Priyaansh clips.
 
----
+| Lyric motion · 6 s | Beat cut · 6 s | Captioned portrait · 5 s |
+| --- | --- | --- |
+| [<img src="demo/showcase/lyric.png" width="240" alt="Original lyric typography beside a spinning record">](demo/showcase/lyric.mp4) | [<img src="demo/showcase/beat.png" width="135" alt="Beat-cut radial type and hit markers">](demo/showcase/beat.mp4) | [<img src="demo/showcase/portrait.png" width="135" alt="Illustrated portrait with an inset caption">](demo/showcase/portrait.mp4) |
+| [Watch lyric motion](demo/showcase/lyric.mp4) · Text enters on authored cues alongside a rotating record. | [Watch the beat cut](demo/showcase/beat.mp4) · Graphic cuts land on 12 half-second score hits. | [Watch the portrait edit](demo/showcase/portrait.mp4) · One second of silence is cut from a synthetic 9:16 source before SRT burn-in. |
 
-## Live Multi-Style Demo & Contact-Sheet QA (`python scripts/demo.py`)
+| Motion effects · 6 s | Illustrated story · 6 s | 3D turntable · 6 s |
+| --- | --- | --- |
+| [<img src="demo/showcase/effects.png" width="135" alt="Kinetic type in a motion effects study">](demo/showcase/effects.mp4) | [<img src="demo/showcase/paper.png" width="135" alt="Animated monsoon illustration with paper hills">](demo/showcase/paper.mp4) | [<img src="demo/showcase/orbit.png" width="240" alt="Perspective-projected rotating cube">](demo/showcase/orbit.mp4) |
+| [Watch the effects](demo/showcase/effects.mp4) · Word punch, marker wipe, and count-up. | [Watch the story](demo/showcase/paper.mp4) · Layered hills, independent rain motion, and paper texture. | [Watch the turntable](demo/showcase/orbit.mp4) · An eight-vertex mesh rotates with depth sorting and perspective projection. |
 
-Running `python scripts/demo.py` automatically builds a 4-style showcase video with a 1.0s silent pause, detects audio beats, cuts the silence (`4.6s → 3.6s`), burns safe-positioned subtitles, and generates this **Snapshot-First 2×2 Contact Sheet**:
+The [portrait contact sheet](demo/showcase/portrait-before-captions.png) shows the cut before captions. The published clips are compact previews at 24 fps with H.264 video and AAC audio. The turntable is rendered entirely by the demo script.
 
-![KairoCut 4-Style Contact Sheet](demo/demo_contact_sheet.png)
+## Why and how it works
 
-Single verified frame preview (`extract_frame`):
+Agents need timestamps and frames they can inspect. KairoCut exposes those directly so an agent can check the cut, diagnose framing, and review subtitle placement before handoff.
 
-![KairoCut Single Frame Preview](demo/demo_preview.png)
+1. **Probe.** Read duration, dimensions, codecs, and frame rate with FFprobe.
+2. **Find cues.** Use optional librosa for musical tempo and beats, the FFmpeg fallback for approximate energy onsets, or optional WhisperX for speech alignment.
+3. **Edit.** Trim silence first and write or retime captions for the shortened timeline. For 9:16 footage, the subtitle option applies a bottom inset sized for a 420 px reference margin at 1080×1920.
+4. **Review.** Build a contact sheet from the draft, inspect cue boundaries at full size, then encode with CPU H.264 and probe the exported file.
 
----
+| Built-in tool | Requires |
+| --- | --- |
+| Probe, silence detection/cut, frames and contact sheets | FFmpeg and FFprobe |
+| Subtitle burn-in | FFmpeg built with libass |
+| Beat analysis | FFmpeg. Optional librosa adds the musical beat tracker. |
+| URL input | Optional yt-dlp |
+| Word transcription and alignment | Optional WhisperX and its language/model assets |
+| MCP transport | Optional FastMCP |
 
-## Why KairoCut Exists
-Out of the box, coding agents only write code. When asked to edit video, they break in four places:
-1. **No Acquisition / Ear:** Cannot fetch B-roll (`yt-dlp`) or align effects/captions to the exact spoken word (`faster-whisper` + `whisperX`).
-2. **Blind Renders:** Agents run `ffmpeg`, get `exit code 0`, and ship broken videos with dead gaps, occluded text, or black frames. KairoCut enforces **`build_contact_sheet` + `extract_frame` + `probe_media`** before every final export.
-3. **Instagram / Shorts UI Overlap:** Text placed at the top or bottom gets covered by Reel buttons and captions. KairoCut encodes explicit **9:16 Safe Margins** (clear top **`250px`** and bottom **`420px`** on `1080×1920`).
-4. **Hardware Encoder Crashes:** Laptops without hardware VCN encoders (e.g., AMD Radeon RX 6500M) crash on NVENC/AMF flags. KairoCut defaults to crash-proof **`libx264 -preset fast -threads 16`**.
+The [skill catalog](skills) includes workflows for beat transitions, lyric cards, kinetic captions, portrait shorts, and illustrated stories. Those are agent recipes. The tools above and the runnable gallery are shipped in the repo.
 
----
+## Run it locally
 
-## How It Works Under the Hood
+Use Python 3.12 and put FFmpeg and FFprobe on PATH. Use an FFmpeg build with libass for the subtitle demo. These commands work from the checkout root.
 
-```mermaid
-flowchart LR
-    A["1. Input: URL / Clip / MP3 / Script"] --> B["2. Acquire: yt-dlp"]
-    B --> C["3. Ear & Beat: faster-whisper / whisperX + detect_beats"]
-    C --> D["4. Rough Cut: remove_silence + ghost-editor + makemyclip"]
-    D --> E["5. Style & 3D: 5 Style Recipes + Remotion (15) + Three.js (13) + Motion"]
-    E --> F["6. Snapshot-First QA: build_contact_sheet (2x2) + extract_frame"]
-    F --> G["7. Final Render: Safe-Zone 9:16 + libx264 + ffprobe"]
-```
-
-### Included MCP Tools ([`mcp/video_director_server.py`](mcp/video_director_server.py))
-| Tool | Purpose |
-| :--- | :--- |
-| `probe_media` | `ffprobe` JSON metadata (duration, fps, codecs, resolution) |
-| `download_media` | `yt-dlp` video or audio acquisition |
-| `detect_silences` / `remove_silence` | `ffmpeg silencedetect` + smooth `trim`/`atrim` concat |
-| `detect_beats` | `librosa` BPM/beats with zero-dep `ffmpeg` RMS peak fallback |
-| `transcribe_words` | `whisperX` forced `wav2vec2` word alignment |
-| `burn_subtitles` | Styled SRT burn-in with `safe_zone_9x16=True` support |
-| `build_contact_sheet` | **Snapshot-First QA** — tiles 4 evenly spaced frames into one PNG |
-| `extract_frame` | Single-frame PNG export for visual inspection |
-
-### Built-in Style Recipes (`skills/`)
-- [`skills/beat-transition-edit`](skills/beat-transition-edit/SKILL.md) — Beat-synced cuts + Ken Burns zoom + contact sheet
-- [`skills/spotify-lyric-card`](skills/spotify-lyric-card/SKILL.md) — Glassmorphic Spotify card + word-synced lyrics
-- [`skills/red-rap-captions`](skills/red-rap-captions/SKILL.md) — High-contrast crimson kinetic typography on beat hits
-- [`skills/podcast-shorts-safezone`](skills/podcast-shorts-safezone/SKILL.md) — Long-form → 9:16 Shorts with top 250px / bottom 420px clearance
-- [`skills/documentary-paint-reel`](skills/documentary-paint-reel/SKILL.md) — Illustrated storyteller reels + `edge-tts` Hindi/English narration
-
----
-
-## Quickstart
-
-### 1. Clone, Run Demo & Verify
-```powershell
+```sh
 git clone https://github.com/m4stanuj/kairocut.git
 cd kairocut
-.\scripts\verify.ps1        # Windows binary + skill check (Linux/macOS: bash scripts/install.sh)
-python scripts/demo.py      # Generates 4-style demo + contact sheet PNG
-pytest -v                   # Automated E2E clip + beat + silence + contact-sheet test
+python -m pip install pillow
+python scripts/showcase.py
+python scripts/showcase.py --scene portrait --scene beat --output output/review
 ```
 
-### 2. Plug into Any AI Agent
-- **Claude Code / Plugin Loaders:** Point to `.claude-plugin/plugin.json` (`kairocut`).
-- **Antigravity / Codex / OpenCode:** Merge [`mcp_config.example.json`](mcp_config.example.json) into your `mcp_config.json` (with `fastmcp` installed).
-- **Zero-MCP CLI Mode:**
-  ```bash
-  python mcp/video_director_server.py --cli probe demo/demo_final.mp4
-  python mcp/video_director_server.py --cli beats demo/demo_final.mp4
-  python mcp/video_director_server.py --cli contact-sheet demo/demo_final.mp4 sheet.png
-  ```
+Use the CLI on your own media. It runs without FastMCP.
 
----
+```sh
+python mcp/video_director_server.py --cli probe input.mp4
+python mcp/video_director_server.py --cli beats soundtrack.wav
+python mcp/video_director_server.py --cli cut-silence input.mp4 cut.mp4
+python mcp/video_director_server.py --cli contact-sheet cut.mp4 preview.png
+python mcp/video_director_server.py --cli burn-subtitles cut.mp4 captions.srt final.mp4 --safe-zone-9x16
+```
 
-## Credits, Inspiration & Upstream Ecosystem
+Use the safe-zone flag for a 9:16 input with short subtitle cues and check it against your target platform overlay. Write captions against the cut, since trimming changes the timeline.
 
-KairoCut unifies the work of these incredible open-source creators and vibe-editing pioneers:
+### Connect an agent
 
-- **Vibe-Editing Workflow & Style Inspiration:** **[Priyaansh (`@aansh.ai` / `priyaanshai.vercel.app`)](https://priyaanshai.vercel.app/)** — for pioneering the *Snapshot-First QA*, *9:16 Instagram safe-zone margins*, *beat-synced CapCut/Remotion recipes*, and *AI lyric/documentary video workflows* in the creator ecosystem.
+Install FastMCP into the Python environment you want your client to launch. The [example JSON](mcp_config.example.json) shows the stdio server command. Use an absolute path to the script and the matching Python interpreter when configuring your client.
 
-| # | Upstream Project | Creator / Repo | Role in KairoCut |
-| :-: | :--- | :--- | :--- |
-| **01** | **yt-dlp** | [`yt-dlp/yt-dlp`](https://github.com/yt-dlp/yt-dlp) | Reference video & audio acquisition |
-| **02** | **Whisper & faster-whisper** | [`openai/whisper`](https://github.com/openai/whisper) · [`SYSTRAN/faster-whisper`](https://github.com/SYSTRAN/faster-whisper) | Fast multilingual speech-to-text (incl. Hindi/Hinglish) |
-| **03** | **WhisperX** | [`m-bain/whisperX`](https://github.com/m-bain/whisperX) | Forced `wav2vec2` word-level alignment |
-| **04** | **FFmpeg Skill** | [`kajisho5/ffmpeg-skill`](https://github.com/kajisho5/ffmpeg-skill) | 41 agentic FFmpeg trim, crop, loudness & check tools |
-| **05** | **Ghost Editor** | [`kurbaitaev/ghost-editor`](https://github.com/kurbaitaev/ghost-editor) | Talking-head reel recipes & templates |
-| **06** | **Claude Shorts** | [`agricidaniel/claude-shorts`](https://github.com/agricidaniel/claude-shorts) | Long-form video to vertical Shorts |
-| **07** | **Hyperframes** | [`heygen-com/hyperframes`](https://github.com/heygen-com/hyperframes) | Programmatic frame & composition engine |
-| **08** | **Remotion Skills** | [`remotion-dev/skills`](https://github.com/remotion-dev/skills) | 15 official React-based video, caption & render skills |
-| **09** | **Motion Skills** | [`iart-ai/motion-skills`](https://github.com/iart-ai/motion-skills) | Motion design, Manim, GSAP & kinetic typography |
-| **10** | **Three.js Skills** | [`cloudai-x/threejs-skills`](https://github.com/cloudai-x/threejs-skills) | 13 modular WebGL/R3F 3D shaders, lighting & animation skills |
-| **11** | **Claude Code Video Toolkit** | [`digitalsamba/claude-code-video-toolkit`](https://github.com/digitalsamba/claude-code-video-toolkit) | Script, AI voiceover, music & render pipeline |
-| **12** | **Awesome Claude Video Skills** | [`zhuyansen/awesome-claude-video-skills`](https://github.com/zhuyansen/awesome-claude-video-skills) | Curated directory of 590+ security-graded video repos |
-| **+** | **M4ST Studio Integrations** | Kdenlive/MLT (`melt`), `edge-tts`, MakeMyClip, OpenMontage | Timeline NLE rendering & neural voice synthesis |
+```sh
+python -m pip install fastmcp
+codex mcp add kairocut -- python /absolute/path/to/kairocut/mcp/video_director_server.py
+```
 
----
+For Claude Code, the local plugin manifest lives in [.claude-plugin/plugin.json](.claude-plugin/plugin.json). External motion editors and companion repositories are listed in [credits](CREDITS.md).
 
-## License
-MIT — see [`LICENSE`](LICENSE). Built & maintained by **[Mast Anuj (`@m4stanuj`)](https://github.com/m4stanuj)**.
+**Agent prompt to try**
+
+> Probe my 9:16 clip. Find pauses longer than 0.4 seconds, generate a cut in a new file, and show a contact sheet. Retiming matters, so use the cut timeline when adding my SRT. Give me the final MP4 and its duration.
+
+## Creator reference gallery
+
+All nine supplied clips link to their original MP4s hosted by **Priyaansh / aansh.ai**. The credited artists, shows, and streamers are listed beside the relevant examples.
+
+| Watch the original example | What to look for | Source credit |
+| --- | --- | --- |
+| [Arz Kiya Hai](https://cdn.sanity.io/files/fr9bn9rb/production/43e415e63097cc7ff474b1c0bcaa5951ad631ac0.mp4) | Atmospheric lyric composition | Priyaansh motion demo · Anuv Jain track |
+| [Khat](https://cdn.sanity.io/files/fr9bn9rb/production/523f1f5a6d12796a6ee1c3ca6691659b4f7700bf.mp4) | Painterly scene and lyric placement | Priyaansh motion demo · Navjot Ahuja track |
+| [Parvah Nahi](https://cdn.sanity.io/files/fr9bn9rb/production/34809a1e64041528384d3d95510accdc81170d3f.mp4) | Doodles over animated footage | Priyaansh motion demo |
+| [India’s Got Latent comic reel](https://cdn.sanity.io/files/fr9bn9rb/production/b669f2edaf6c2d21eb00d797a23faf5249349730.mp4) | Comic-panel crops and reactions | Priyaansh motion demo · India’s Got Latent, MC Stan episode |
+| [Afsos](https://cdn.sanity.io/files/fr9bn9rb/production/db6b8c1963566e584b4bdede532ebf32f1fc4447.mp4) | Silhouette treatment and restrained type | Priyaansh motion demo · Anuv Jain and AP Dhillon track |
+| [Dooron Dooron](https://cdn.sanity.io/files/fr9bn9rb/production/da59999b555a64959bdc3f108835b11ddd578ed3.mp4) | Night lighting and lyric contrast | Priyaansh motion demo · Paresh Pahuja track |
+| [IShowSpeed · edited](https://priyaanshai.vercel.app/clipping/speed-after.mp4) | Facecam split and timed caption hits | Priyaansh clipping demo · @IShowSpeed |
+| [CarryisLive · raw](https://priyaanshai.vercel.app/clipping/carry-before.mp4) | Source gameplay and facecam arrangement | Priyaansh clipping demo · @CarryisLive |
+| [Total Gaming · edited](https://priyaanshai.vercel.app/clipping/ajju-after.mp4) | Centered gameplay, title, and language-aware captions | Priyaansh clipping demo · @TotalGaming093 |
+
+Explore more in Priyaansh's [motion gallery](https://priyaanshai.vercel.app/motion), [public skills](https://priyaanshai.vercel.app/skills), [effects](https://priyaanshai.vercel.app/effects), [3D examples](https://priyaanshai.vercel.app/3d), and [beat/edit recipes](https://priyaanshai.vercel.app/capcut-edits).
+
+## Verify
+
+```sh
+python -m pip install fastmcp pillow pytest ruff
+ruff check mcp scripts tests
+python -m pytest -q
+```
+
+See [credits and media provenance](CREDITS.md) and the [MIT license](LICENSE). Maintained by [Mast Anuj](https://github.com/m4stanuj).
