@@ -1,7 +1,8 @@
 """
-M4ST Video Director — Unified All-in-One MCP Server & CLI
+KairoCut (M4ST Video Director) — Unified All-in-One MCP Server & CLI
 Connects any AI agent (Antigravity, Claude Code, Codex, OpenCode) to:
-yt-dlp, ffmpeg/ffprobe, faster-whisper / whisperX, edge-tts, and frame verification.
+yt-dlp, ffmpeg/ffprobe, faster-whisper / whisperX, edge-tts, beat detection,
+snapshot-first contact sheets, Instagram 9:16 safe zones, and frame verification.
 """
 from __future__ import annotations
 
@@ -16,7 +17,7 @@ from typing import Any
 
 try:
     from fastmcp import FastMCP
-except ImportError:  # Fallback so CLI mode works even without fastmcp installed
+except ImportError:
     FastMCP = None  # type: ignore
 
 DEFAULT_KDENLIVE_BIN = Path(
@@ -25,6 +26,9 @@ DEFAULT_KDENLIVE_BIN = Path(
         str(Path.home() / ".gemini/antigravity-ide/scratch/tools/kdenlive/kdenlive-26.08.3_standalone/bin"),
     )
 )
+
+# Instagram Reels / YouTube Shorts safe margins on 1080x1920 vertical canvas
+REEL_SAFE_ZONE = {"width": 1080, "height": 1920, "top_margin_px": 250, "bottom_margin_px": 420}
 
 
 def _find_bin(name: str) -> str:
@@ -108,6 +112,39 @@ def detect_silences(media_path: str, noise_db: float = -35.0, min_duration: floa
     return silences
 
 
+def detect_beats(media_path: str, threshold_db: float = -22.0) -> dict[str, Any]:
+    """Detect audio energy beats/onsets (uses librosa if available, else ffmpeg ebur128/astats onset scan)."""
+    p = Path(media_path).expanduser().resolve()
+    try:
+        import librosa  # type: ignore
+
+        y, sr = librosa.load(str(p), sr=None)
+        tempo, beat_frames = librosa.beat.beat_track(y=y, sr=sr)
+        times = [round(float(t), 3) for t in librosa.frames_to_time(beat_frames, sr=sr)]
+        return {"engine": "librosa", "tempo_bpm": round(float(tempo), 1), "beat_times_sec": times[:200]}
+    except (ImportError, OSError, RuntimeError, ValueError):
+        ffmpeg = _find_bin("ffmpeg")
+        proc = subprocess.run(
+            [ffmpeg, "-i", str(p), "-af", "astats=metadata=1:reset=1,ametadata=print:key=lavfi.astats.Overall.RMS_level", "-f", "null", "-"],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=120,
+        )
+        peaks: list[float] = []
+        cur_t = 0.0
+        for line in proc.stderr.splitlines():
+            mt = re.search(r"pts_time:([0-9.]+)", line)
+            if mt:
+                cur_t = float(mt.group(1))
+            mv = re.search(r"RMS_level=(-?[0-9.]+)", line)
+            if mv:
+                lvl = float(mv.group(1))
+                if lvl > threshold_db and (not peaks or cur_t - peaks[-1] >= 0.35):
+                    peaks.append(round(cur_t, 3))
+        return {"engine": "ffmpeg-rms-fallback", "threshold_db": threshold_db, "beat_times_sec": peaks[:200]}
+
+
 def remove_silence(media_path: str, output_path: str, noise_db: float = -35.0, min_duration: float = 0.4) -> dict[str, Any]:
     """Trim silent segments and re-encode cleanly with CPU libx264 (-preset fast)."""
     ffmpeg = _find_bin("ffmpeg")
@@ -168,16 +205,40 @@ def extract_frame(video_path: str, timestamp_sec: float = 0.5, output_image: str
     return {"frame": str(out_p), "size_bytes": out_p.stat().st_size}
 
 
-def burn_subtitles(video_path: str, srt_path: str, output_path: str) -> dict[str, Any]:
-    """Burn SRT subtitles into video with libx264 (-preset fast)."""
+def build_contact_sheet(video_path: str, output_image: str = "contact_sheet.png", cols: int = 2, rows: int = 2) -> dict[str, Any]:
+    """Snapshot-First QA: tile evenly spaced frames from video into one contact-sheet PNG before final render."""
+    ffmpeg = _find_bin("ffmpeg")
+    meta = probe_media(video_path)
+    dur = max(meta["duration_sec"], 0.5)
+    total_frames = max(cols * rows, 1)
+    fps_expr = f"{total_frames}/{dur:.3f}"
+    out_p = Path(output_image).expanduser().resolve()
+    out_p.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run(
+        [
+            ffmpeg, "-y", "-i", str(Path(video_path).resolve()),
+            "-vf", f"fps={fps_expr},scale=640:-1,tile={cols}x{rows}:padding=8:color=#0f172a",
+            "-frames:v", "1", str(out_p),
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    return {"contact_sheet": str(out_p), "grid": f"{cols}x{rows}", "size_bytes": out_p.stat().st_size}
+
+
+def burn_subtitles(video_path: str, srt_path: str, output_path: str, safe_zone_9x16: bool = False) -> dict[str, Any]:
+    """Burn SRT subtitles into video with libx264 (-preset fast); optionally enforce 9:16 safe margins."""
     ffmpeg = _find_bin("ffmpeg")
     out_p = Path(output_path).expanduser().resolve()
     out_p.parent.mkdir(parents=True, exist_ok=True)
     srt_escaped = str(Path(srt_path).expanduser().resolve()).replace("\\", "/").replace(":", "\\:")
+    style = "Fontsize=24,MarginV=450" if safe_zone_9x16 else "Fontsize=22,MarginV=36"
     subprocess.run(
         [
             ffmpeg, "-y", "-i", str(Path(video_path).resolve()),
-            "-vf", f"subtitles='{srt_escaped}'",
+            "-vf", f"subtitles='{srt_escaped}':force_style='{style}'",
             "-c:v", "libx264", "-preset", "fast", "-threads", "16", "-c:a", "copy", str(out_p),
         ],
         check=True,
@@ -185,11 +246,11 @@ def burn_subtitles(video_path: str, srt_path: str, output_path: str) -> dict[str
         text=True,
         timeout=300,
     )
-    return {"output": str(out_p), "meta": probe_media(str(out_p))}
+    return {"output": str(out_p), "safe_zone_9x16": safe_zone_9x16, "meta": probe_media(str(out_p))}
 
 
 def transcribe_words(media_path: str, engine: str = "whisperx", model: str = "small", language: str | None = None, output_dir: str = "transcripts") -> dict[str, Any]:
-    """Run word-level transcription via whisperx CLI (or faster-whisper fallback)."""
+    """Run word-level transcription via whisperx CLI."""
     out_dir = Path(output_dir).expanduser().resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
     p = Path(media_path).expanduser().resolve()
@@ -204,12 +265,14 @@ def transcribe_words(media_path: str, engine: str = "whisperx", model: str = "sm
 
 
 if FastMCP is not None:
-    mcp = FastMCP("m4st-video-director")
+    mcp = FastMCP("kairocut")
     mcp.tool()(probe_media)
     mcp.tool()(download_media)
     mcp.tool()(detect_silences)
+    mcp.tool()(detect_beats)
     mcp.tool()(remove_silence)
     mcp.tool()(extract_frame)
+    mcp.tool()(build_contact_sheet)
     mcp.tool()(burn_subtitles)
     mcp.tool()(transcribe_words)
 
@@ -217,22 +280,28 @@ if FastMCP is not None:
 def main() -> None:
     if len(sys.argv) > 1 and sys.argv[1] == "--cli":
         import argparse
-        ap = argparse.ArgumentParser(prog="m4st-video-director")
+        ap = argparse.ArgumentParser(prog="kairocut")
         ap.add_argument("--cli", action="store_true")
         sub = ap.add_subparsers(dest="cmd", required=True)
         p_probe = sub.add_parser("probe"); p_probe.add_argument("path")
         p_sil = sub.add_parser("silences"); p_sil.add_argument("path")
+        p_beats = sub.add_parser("beats"); p_beats.add_argument("path")
         p_cut = sub.add_parser("cut-silence"); p_cut.add_argument("path"); p_cut.add_argument("out")
         p_frm = sub.add_parser("frame"); p_frm.add_argument("path"); p_frm.add_argument("out"); p_frm.add_argument("--t", type=float, default=0.5)
+        p_cs = sub.add_parser("contact-sheet"); p_cs.add_argument("path"); p_cs.add_argument("out")
         args = ap.parse_args()
         if args.cmd == "probe":
             print(json.dumps(probe_media(args.path), indent=2))
         elif args.cmd == "silences":
             print(json.dumps(detect_silences(args.path), indent=2))
+        elif args.cmd == "beats":
+            print(json.dumps(detect_beats(args.path), indent=2))
         elif args.cmd == "cut-silence":
             print(json.dumps(remove_silence(args.path, args.out), indent=2))
         elif args.cmd == "frame":
             print(json.dumps(extract_frame(args.path, args.t, args.out), indent=2))
+        elif args.cmd == "contact-sheet":
+            print(json.dumps(build_contact_sheet(args.path, args.out), indent=2))
         return
     if FastMCP is None:
         raise SystemExit("fastmcp is not installed; run with --cli or install fastmcp.")

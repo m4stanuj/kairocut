@@ -1,15 +1,23 @@
 {
-  "name": "omnicut",
-  "version": "1.1.0",
+  "name": "kairocut",
+  "version": "1.2.0",
   "author": "Mast Anuj (@m4stanuj)",
-  "repo": "https://github.com/m4stanuj/omnicut",
+  "repo": "https://github.com/m4stanuj/kairocut",
+  "safe_zone_9x16": { "width": 1080, "height": 1920, "top_margin_px": 250, "bottom_margin_px": 420 },
+  "style_recipes": [
+    "skills/beat-transition-edit",
+    "skills/spotify-lyric-card",
+    "skills/red-rap-captions",
+    "skills/podcast-shorts-safezone",
+    "skills/documentary-paint-reel"
+  ],
   "pipeline": {
     "acquire": ["yt-dlp"],
     "transcribe": ["faster-whisper", "whisperx"],
-    "rough_cut": ["makemyclip", "ghost-editor", "omnicut:remove_silence"],
+    "rough_cut": ["makemyclip", "ghost-editor", "kairocut:remove_silence"],
     "motion_and_3d": ["remotion", "motion-skills", "threejs-skills", "hyperframes"],
     "shorts_and_full_auto": ["claude-shorts", "openmontage", "claude-code-video-toolkit"],
-    "finish_and_render": ["ffmpeg-skill", "kdenlive-studio", "edge-tts"]
+    "finish_and_render": ["ffmpeg-skill", "kdenlive-studio", "edge-tts", "kairocut:build_contact_sheet"]
   },
   "encoding_defaults": {
     "video_codec": "libx264",

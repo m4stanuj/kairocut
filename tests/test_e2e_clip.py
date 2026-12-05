@@ -1,4 +1,4 @@
-"""End-to-end synthetic clip smoke test for M4ST Video Director."""
+"""End-to-end synthetic clip smoke test for KairoCut Video Director."""
 from __future__ import annotations
 
 import subprocess
@@ -16,8 +16,8 @@ def test_synthetic_clip_e2e(tmp_path: Path) -> None:
     raw_mp4 = tmp_path / "sample.mp4"
     cut_mp4 = tmp_path / "cut.mp4"
     frame_png = tmp_path / "frame.png"
+    sheet_png = tmp_path / "sheet.png"
 
-    # Generate 2.2s video: 0.6s tone + 0.8s silence + 0.8s tone
     subprocess.run(
         [
             ffmpeg, "-y",
@@ -39,6 +39,9 @@ def test_synthetic_clip_e2e(tmp_path: Path) -> None:
     assert meta["video"]["width"] == 320
     assert meta["audio"]["codec"] == "aac"
 
+    beats = vds.detect_beats(str(raw_mp4))
+    assert "beat_times_sec" in beats
+
     silences = vds.detect_silences(str(raw_mp4), noise_db=-35.0, min_duration=0.4)
     assert len(silences) >= 1
 
@@ -48,3 +51,6 @@ def test_synthetic_clip_e2e(tmp_path: Path) -> None:
 
     frm = vds.extract_frame(str(cut_mp4), timestamp_sec=0.2, output_image=str(frame_png))
     assert frm["size_bytes"] > 100
+
+    cs = vds.build_contact_sheet(str(cut_mp4), output_image=str(sheet_png), cols=2, rows=2)
+    assert cs["size_bytes"] > 200

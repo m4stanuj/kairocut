@@ -1,18 +1,18 @@
 ---
-name: m4st-video-agent-stack
-description: Unified router for the 12-repo M4ST AI Video Production Stack (yt-dlp, faster-whisper, whisperX, ffmpeg-skill, ghost-editor, claude-shorts, hyperframes, Remotion, motion-skills, threejs-skills, claude-code-video-toolkit, kdenlive-studio).
+name: kairocut
+description: KairoCut unified router for the 12+ repo AI Video Production Studio + 5 viral style recipes (beat-transition-edit, spotify-lyric-card, red-rap-captions, podcast-shorts-safezone, documentary-paint-reel).
 ---
 
-# M4ST Video Agent Stack — Universal Agent Router
+# KairoCut — Universal AI Video Director
 
-1. **Read `stack.json`** first to locate installed binaries (`yt-dlp`, `ffmpeg`, `ffprobe`, `whisperx`) and skill directories.
-2. **Select Pipeline by Goal:**
-   - **Download footage / B-roll:** `yt-dlp`
-   - **Fast transcript / SRT / TTS:** `m4st-audio` (`faster-whisper` + `edge-tts`)
-   - **Millisecond-exact karaoke / Hinglish word alignment:** `whisperx`
-   - **Talking-head reels:** `ghost-editor` + `makemyclip`
-   - **Long video → vertical Shorts:** `claude-shorts` + `remotion-captions`
-   - **Motion graphics / 3D scenes:** `remotion-*` + `motion-skills` + `threejs-skills-*` + `hyperframes`
-   - **End-to-end script → render:** `claude-code-video-toolkit` / `openmontage`
-   - **Final cut, loudness, burn-in, encode:** `ffmpeg-skill` / `kdenlive-studio` (`libx264 -preset fast`)
-3. **Always Verify Output:** Probe rendered `.mp4` with `ffprobe` and inspect duration, resolution, audio stream, and a sample frame before reporting done.
+1. **Read `stack.json`** first to locate tools, encoding defaults (`libx264 -preset fast`), and style recipes (`skills/`).
+2. **Enforce 9:16 Safe Zone:** On vertical `1080x1920` reels/shorts, keep all captions and graphics out of the **top `250px`** and **bottom `420px`** (`safe_zone_9x16=True`).
+3. **Snapshot-First QA (Never Render Blind):**
+   - Always run `build_contact_sheet(video_path, "preview_sheet.png")` or `extract_frame(...)` and inspect visually before final high-res export.
+4. **Pick Pipeline / Style Recipe:**
+   - **Beat-synced cuts:** `skills/beat-transition-edit` + `detect_beats()`
+   - **Spotify glassmorphic lyric reel:** `skills/spotify-lyric-card` + `transcribe_words(engine="whisperx")`
+   - **High-contrast rap captions:** `skills/red-rap-captions`
+   - **Podcast → Shorts:** `skills/podcast-shorts-safezone` + `download_media()` + `remove_silence()`
+   - **Documentary / painted storyteller:** `skills/documentary-paint-reel` + `edge-tts`
+   - **3D / Motion scenes:** `remotion-*` + `motion-skills` + `threejs-skills-*` + `hyperframes`

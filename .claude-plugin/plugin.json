@@ -1,16 +1,16 @@
 {
-  "name": "omnicut",
-  "version": "1.1.0",
-  "description": "OmniCut — Plug-and-play AI Video Director MCP, Plugin & 12+ Repo Skill Stack. Turn any coding agent into a full Video Production Studio.",
+  "name": "kairocut",
+  "version": "1.2.0",
+  "description": "KairoCut — Zero-collision, plug-and-play AI Video Director MCP, Plugin, Style Recipes & 12+ Repo Skill Stack. Turn any coding agent into an end-to-end Video Studio.",
   "author": {
     "name": "Mast Anuj",
     "url": "https://github.com/m4stanuj"
   },
-  "repository": "https://github.com/m4stanuj/omnicut",
+  "repository": "https://github.com/m4stanuj/kairocut",
   "license": "MIT",
-  "skills": ["./SKILL.md"],
+  "skills": ["./SKILL.md", "./skills"],
   "mcpServers": {
-    "omnicut": {
+    "kairocut": {
       "command": "python",
       "args": ["${CLAUDE_PLUGIN_ROOT}/mcp/video_director_server.py"]
     }

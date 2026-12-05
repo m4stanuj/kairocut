@@ -10,4 +10,5 @@ transcripts/
 *.wav
 *.png
 !demo/demo_preview.png
+!demo/demo_contact_sheet.png
 .env

@@ -1,7 +1,15 @@
 1
-00:00:00,000 --> 00:00:01,100
-OmniCut: Silence Cut + Captions
+00:00:00,000 --> 00:00:00,900
+[Style 1] Safe-Zone Shorts
 
 2
-00:00:01,100 --> 00:00:02,400
-Zero blind renders. Probed & verified.
+00:00:00,900 --> 00:00:01,800
+[Style 2] Spotify Lyric Card
+
+3
+00:00:01,800 --> 00:00:02,700
+[Style 3] Neon Beat-Sync
+
+4
+00:00:02,700 --> 00:00:03,600
+[Style 4] Red Rap Kinetic
