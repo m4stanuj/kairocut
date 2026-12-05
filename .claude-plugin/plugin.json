@@ -1,14 +1,13 @@
 {
   "name": "kairocut",
-  "version": "1.2.0",
-  "description": "KairoCut — Zero-collision, plug-and-play AI Video Director MCP, Plugin, Style Recipes & 12+ Repo Skill Stack. Turn any coding agent into an end-to-end Video Studio.",
+  "version": "1.3.0",
+  "description": "Local video editing MCP tools, creator recipes, and reproducible motion demos for coding agents.",
   "author": {
     "name": "Mast Anuj",
     "url": "https://github.com/m4stanuj"
   },
   "repository": "https://github.com/m4stanuj/kairocut",
   "license": "MIT",
-  "skills": ["./SKILL.md", "./skills"],
   "mcpServers": {
     "kairocut": {
       "command": "python",

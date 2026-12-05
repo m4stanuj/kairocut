@@ -11,4 +11,6 @@ transcripts/
 *.png
 !demo/demo_preview.png
 !demo/demo_contact_sheet.png
+!demo/showcase/*.png
+!demo/showcase/*.mp4
 .env

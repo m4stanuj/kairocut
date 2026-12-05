@@ -1,6 +1,6 @@
 {
   "name": "kairocut",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "author": "Mast Anuj (@m4stanuj)",
   "repo": "https://github.com/m4stanuj/kairocut",
   "safe_zone_9x16": { "width": 1080, "height": 1920, "top_margin_px": 250, "bottom_margin_px": 420 },

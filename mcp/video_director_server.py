@@ -12,6 +12,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -92,8 +93,8 @@ def detect_silences(media_path: str, noise_db: float = -35.0, min_duration: floa
     ffmpeg = _find_bin("ffmpeg")
     p = Path(media_path).expanduser().resolve()
     proc = subprocess.run(
-        [ffmpeg, "-i", str(p), "-af", f"silencedetect=noise={noise_db}dB:d={min_duration}", "-f", "null", "-"],
-        check=False,
+        [ffmpeg, "-i", str(p), "-map", "0:a:0", "-af", f"silencedetect=noise={noise_db}dB:d={min_duration}", "-f", "null", "-"],
+        check=True,
         capture_output=True,
         text=True,
         timeout=120,
@@ -121,36 +122,46 @@ def detect_beats(media_path: str, threshold_db: float = -22.0) -> dict[str, Any]
         y, sr = librosa.load(str(p), sr=None)
         tempo, beat_frames = librosa.beat.beat_track(y=y, sr=sr)
         times = [round(float(t), 3) for t in librosa.frames_to_time(beat_frames, sr=sr)]
-        return {"engine": "librosa", "tempo_bpm": round(float(tempo), 1), "beat_times_sec": times[:200]}
+        bpm = float(tempo.item() if hasattr(tempo, "item") else tempo)
+        return {"engine": "librosa", "tempo_bpm": round(bpm, 1), "beat_times_sec": times[:200]}
     except (ImportError, OSError, RuntimeError, ValueError):
         ffmpeg = _find_bin("ffmpeg")
         proc = subprocess.run(
-            [ffmpeg, "-i", str(p), "-af", "astats=metadata=1:reset=1,ametadata=print:key=lavfi.astats.Overall.RMS_level", "-f", "null", "-"],
-            check=False,
+            [ffmpeg, "-i", str(p), "-map", "0:a:0", "-af",
+             ("aresample=16000,asetnsamples=n=320:p=0,"
+              "astats=metadata=1:reset=1,ametadata=print:key=lavfi.astats.Overall.RMS_level"),
+             "-f", "null", "-"],
+            check=True,
             capture_output=True,
             text=True,
             timeout=120,
         )
         peaks: list[float] = []
         cur_t = 0.0
+        above_threshold = False
         for line in proc.stderr.splitlines():
             mt = re.search(r"pts_time:([0-9.]+)", line)
             if mt:
                 cur_t = float(mt.group(1))
-            mv = re.search(r"RMS_level=(-?[0-9.]+)", line)
+            mv = re.search(r"RMS_level=(-inf|-?[0-9.]+)", line)
             if mv:
                 lvl = float(mv.group(1))
-                if lvl > threshold_db and (not peaks or cur_t - peaks[-1] >= 0.35):
+                if lvl > threshold_db and not above_threshold and (not peaks or cur_t - peaks[-1] >= 0.25):
                     peaks.append(round(cur_t, 3))
+                above_threshold = lvl > threshold_db
         return {"engine": "ffmpeg-rms-fallback", "threshold_db": threshold_db, "beat_times_sec": peaks[:200]}
 
 
 def remove_silence(media_path: str, output_path: str, noise_db: float = -35.0, min_duration: float = 0.4) -> dict[str, Any]:
     """Trim silent segments and re-encode cleanly with CPU libx264 (-preset fast)."""
     ffmpeg = _find_bin("ffmpeg")
-    meta = probe_media(media_path)
+    source = Path(media_path).expanduser().resolve()
+    out_p = Path(output_path).expanduser().resolve()
+    if source == out_p:
+        raise ValueError("Choose an output path different from the input.")
+    meta = probe_media(str(source))
     total = meta["duration_sec"]
-    silences = detect_silences(media_path, noise_db=noise_db, min_duration=min_duration)
+    silences = detect_silences(str(source), noise_db=noise_db, min_duration=min_duration) if meta["audio"] else []
     keep: list[tuple[float, float]] = []
     cur = 0.0
     for s in silences:
@@ -159,10 +170,9 @@ def remove_silence(media_path: str, output_path: str, noise_db: float = -35.0, m
         cur = s["end"]
     if total - cur > 0.05:
         keep.append((cur, total))
-    out_p = Path(output_path).expanduser().resolve()
     out_p.parent.mkdir(parents=True, exist_ok=True)
     if not silences or not keep:
-        shutil.copy2(media_path, out_p)
+        shutil.copy2(source, out_p)
         return {"output": str(out_p), "silences_removed": 0, "meta": probe_media(str(out_p))}
 
     has_v = meta["video"] is not None
@@ -180,7 +190,7 @@ def remove_silence(media_path: str, output_path: str, noise_db: float = -35.0, m
     a_count = 1 if has_a else 0
     out_pads = ("[outv]" if has_v else "") + ("[outa]" if has_a else "")
     parts.append(f"{''.join(concat_inputs)}concat=n={len(keep)}:v={v_count}:a={a_count}{out_pads}")
-    cmd = [ffmpeg, "-y", "-i", str(Path(media_path).resolve()), "-filter_complex", ";".join(parts)]
+    cmd = [ffmpeg, "-y", "-i", str(source), "-filter_complex", ";".join(parts)]
     if has_v:
         cmd += ["-map", "[outv]", "-c:v", "libx264", "-preset", "fast", "-threads", "16"]
     if has_a:
@@ -231,21 +241,35 @@ def build_contact_sheet(video_path: str, output_image: str = "contact_sheet.png"
 def burn_subtitles(video_path: str, srt_path: str, output_path: str, safe_zone_9x16: bool = False) -> dict[str, Any]:
     """Burn SRT subtitles into video with libx264 (-preset fast); optionally enforce 9:16 safe margins."""
     ffmpeg = _find_bin("ffmpeg")
+    source = Path(video_path).expanduser().resolve()
     out_p = Path(output_path).expanduser().resolve()
+    if source == out_p:
+        raise ValueError("Choose an output path different from the input.")
+    if safe_zone_9x16:
+        video = probe_media(str(source))["video"]
+        if not video or video["width"] * 16 != video["height"] * 9:
+            raise ValueError("Safe-zone captions require a 9:16 source video.")
     out_p.parent.mkdir(parents=True, exist_ok=True)
-    srt_escaped = str(Path(srt_path).expanduser().resolve()).replace("\\", "/").replace(":", "\\:")
-    style = "Fontsize=24,MarginV=450" if safe_zone_9x16 else "Fontsize=22,MarginV=36"
-    subprocess.run(
-        [
-            ffmpeg, "-y", "-i", str(Path(video_path).resolve()),
-            "-vf", f"subtitles='{srt_escaped}':force_style='{style}'",
-            "-c:v", "libx264", "-preset", "fast", "-threads", "16", "-c:a", "copy", str(out_p),
-        ],
-        check=True,
-        capture_output=True,
-        text=True,
-        timeout=300,
-    )
+    # FFmpeg's SRT-to-ASS renderer uses a 288-line script canvas. Bottom-align
+    # with 66 lines (440 px at 1920p), including clearance for the outline.
+    style = "Alignment=2,Fontsize=12,MarginV=66,MarginL=16,MarginR=24" if safe_zone_9x16 else "Fontsize=22,MarginV=36"
+    with tempfile.TemporaryDirectory(prefix="kairocut-subs-") as temp_dir:
+        # A fixed relative filename works with drive letters and punctuation
+        # without having to escape a path at both filtergraph parsing levels.
+        shutil.copyfile(Path(srt_path).expanduser(), Path(temp_dir) / "captions.srt")
+        subprocess.run(
+            [
+                ffmpeg, "-y", "-i", str(source),
+                "-vf", f"subtitles=captions.srt:force_style='{style}'",
+                "-c:v", "libx264", "-preset", "fast", "-threads", "16",
+                "-pix_fmt", "yuv420p", "-c:a", "copy", "-movflags", "+faststart", str(out_p),
+            ],
+            cwd=temp_dir,
+            check=True,
+            capture_output=True,
+            text=True,
+            timeout=300,
+        )
     return {"output": str(out_p), "safe_zone_9x16": safe_zone_9x16, "meta": probe_media(str(out_p))}
 
 
@@ -289,6 +313,11 @@ def main() -> None:
         p_cut = sub.add_parser("cut-silence"); p_cut.add_argument("path"); p_cut.add_argument("out")
         p_frm = sub.add_parser("frame"); p_frm.add_argument("path"); p_frm.add_argument("out"); p_frm.add_argument("--t", type=float, default=0.5)
         p_cs = sub.add_parser("contact-sheet"); p_cs.add_argument("path"); p_cs.add_argument("out")
+        p_subs = sub.add_parser("burn-subtitles")
+        p_subs.add_argument("path")
+        p_subs.add_argument("srt")
+        p_subs.add_argument("out")
+        p_subs.add_argument("--safe-zone-9x16", action="store_true")
         args = ap.parse_args()
         if args.cmd == "probe":
             print(json.dumps(probe_media(args.path), indent=2))
@@ -302,6 +331,8 @@ def main() -> None:
             print(json.dumps(extract_frame(args.path, args.t, args.out), indent=2))
         elif args.cmd == "contact-sheet":
             print(json.dumps(build_contact_sheet(args.path, args.out), indent=2))
+        elif args.cmd == "burn-subtitles":
+            print(json.dumps(burn_subtitles(args.path, args.srt, args.out, args.safe_zone_9x16), indent=2))
         return
     if FastMCP is None:
         raise SystemExit("fastmcp is not installed; run with --cli or install fastmcp.")
