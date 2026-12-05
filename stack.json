@@ -1,11 +1,12 @@
 {
-  "name": "m4st-video-agent-stack",
-  "version": "1.0.0",
+  "name": "omnicut",
+  "version": "1.1.0",
   "author": "Mast Anuj (@m4stanuj)",
+  "repo": "https://github.com/m4stanuj/omnicut",
   "pipeline": {
     "acquire": ["yt-dlp"],
     "transcribe": ["faster-whisper", "whisperx"],
-    "rough_cut": ["makemyclip", "ghost-editor"],
+    "rough_cut": ["makemyclip", "ghost-editor", "omnicut:remove_silence"],
     "motion_and_3d": ["remotion", "motion-skills", "threejs-skills", "hyperframes"],
     "shorts_and_full_auto": ["claude-shorts", "openmontage", "claude-code-video-toolkit"],
     "finish_and_render": ["ffmpeg-skill", "kdenlive-studio", "edge-tts"]

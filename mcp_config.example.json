@@ -1,6 +1,6 @@
 {
   "mcpServers": {
-    "m4st-video-director": {
+    "omnicut": {
       "command": "python",
       "args": [
         "<REPO_DIR>/mcp/video_director_server.py"

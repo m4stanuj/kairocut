@@ -9,4 +9,5 @@ transcripts/
 *.mp3
 *.wav
 *.png
+!demo/demo_preview.png
 .env
