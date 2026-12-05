@@ -1,0 +1,19 @@
+{
+  "name": "m4st-video-agent-stack",
+  "version": "1.0.0",
+  "author": "Mast Anuj (@m4stanuj)",
+  "pipeline": {
+    "acquire": ["yt-dlp"],
+    "transcribe": ["faster-whisper", "whisperx"],
+    "rough_cut": ["makemyclip", "ghost-editor"],
+    "motion_and_3d": ["remotion", "motion-skills", "threejs-skills", "hyperframes"],
+    "shorts_and_full_auto": ["claude-shorts", "openmontage", "claude-code-video-toolkit"],
+    "finish_and_render": ["ffmpeg-skill", "kdenlive-studio", "edge-tts"]
+  },
+  "encoding_defaults": {
+    "video_codec": "libx264",
+    "preset": "fast",
+    "audio_codec": "aac",
+    "threads": 16
+  }
+}
