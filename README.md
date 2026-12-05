@@ -7,19 +7,29 @@
 
 ## Watch the demos
 
-These short MP4s come with the renderer and an original synthesized score. Click a frame or title to open its video. The [creator video index](REFERENCE-VIDEOS.md) links to 44 additional examples from Priyaansh, including all nine supplied clips.
+Click a thumbnail to open its MP4. Use the before and after pairs to compare framing, captions, and pacing.
 
-| Lyric motion · 6 s | Beat cut · 6 s | Captioned portrait · 5 s |
+### Lyric, motion, and comic edits
+
+| Arz Kiya Hai | Khat | Parvah Nahi |
 | --- | --- | --- |
-| [<img src="demo/showcase/lyric.png" width="240" alt="Original lyric typography beside a spinning record">](demo/showcase/lyric.mp4) | [<img src="demo/showcase/beat.png" width="135" alt="Beat-cut radial type and hit markers">](demo/showcase/beat.mp4) | [<img src="demo/showcase/portrait.png" width="135" alt="Illustrated portrait with an inset caption">](demo/showcase/portrait.mp4) |
-| [Watch lyric motion](demo/showcase/lyric.mp4) · Text enters on authored cues alongside a rotating record. | [Watch the beat cut](demo/showcase/beat.mp4) · Graphic cuts land on 12 half-second score hits. | [Watch the portrait edit](demo/showcase/portrait.mp4) · One second of silence is cut from a synthetic 9:16 source before SRT burn-in. |
+| [<img src="demo/featured/arz-kiya-hai.png" width="240" alt="Arz Kiya Hai">](demo/featured/arz-kiya-hai.mp4) | [<img src="demo/featured/khat.png" width="240" alt="Khat">](demo/featured/khat.mp4) | [<img src="demo/featured/parvah-nahi.png" width="240" alt="Parvah Nahi">](demo/featured/parvah-nahi.mp4) |
+| [Open MP4](demo/featured/arz-kiya-hai.mp4?raw=true) · Landscape cuts and timed lyric overlays | [Open MP4](demo/featured/khat.mp4?raw=true) · Paint strokes and Hindi lyrics | [Open MP4](demo/featured/parvah-nahi.mp4?raw=true) · Animated footage with weather doodles |
 
-| Motion effects · 6 s | Illustrated story · 6 s | 3D turntable · 6 s |
+| India’s Got Latent | Afsos | Dooron Dooron |
 | --- | --- | --- |
-| [<img src="demo/showcase/effects.png" width="135" alt="Kinetic type in a motion effects study">](demo/showcase/effects.mp4) | [<img src="demo/showcase/paper.png" width="135" alt="Animated monsoon illustration with paper hills">](demo/showcase/paper.mp4) | [<img src="demo/showcase/orbit.png" width="240" alt="Perspective-projected rotating cube">](demo/showcase/orbit.mp4) |
-| [Watch the effects](demo/showcase/effects.mp4) · Word punch, marker wipe, and count-up. | [Watch the story](demo/showcase/paper.mp4) · Layered hills, independent rain motion, and paper texture. | [Watch the turntable](demo/showcase/orbit.mp4) · An eight-vertex mesh rotates with depth sorting and perspective projection. |
+| [<img src="demo/featured/comic-reel.png" width="135" alt="India’s Got Latent">](demo/featured/comic-reel.mp4) | [<img src="demo/featured/afsos.png" width="240" alt="Afsos">](demo/featured/afsos.mp4) | [<img src="demo/featured/dooron-dooron.png" width="240" alt="Dooron Dooron">](demo/featured/dooron-dooron.mp4) |
+| [Open MP4](demo/featured/comic-reel.mp4?raw=true) · Comic-panel reactions and captions | [Open MP4](demo/featured/afsos.mp4?raw=true) · Red silhouettes and sparse lyric cues | [Open MP4](demo/featured/dooron-dooron.mp4?raw=true) · Low-light silhouettes and lyric timing |
 
-The [portrait contact sheet](demo/showcase/portrait-before-captions.png) shows the cut before captions. The published clips are compact previews at 24 fps with H.264 video and AAC audio. The turntable is rendered entirely by the demo script.
+### Before and after
+
+| Clip | Before | After |
+| --- | --- | --- |
+| **CarryisLive**<br>Facecam crop and gameplay split | [<img src="demo/featured/carry-before.png" width="135" alt="CarryisLive before">](demo/featured/carry-before.mp4)<br>[Open MP4](demo/featured/carry-before.mp4?raw=true) | [<img src="demo/featured/carry-after.png" width="135" alt="CarryisLive after">](demo/featured/carry-after.mp4)<br>[Open MP4](demo/featured/carry-after.mp4?raw=true) |
+| **IShowSpeed**<br>Vertical reaction crop and active-word captions | [<img src="demo/featured/speed-before.png" width="135" alt="IShowSpeed before">](demo/featured/speed-before.mp4)<br>[Open MP4](demo/featured/speed-before.mp4?raw=true) | [<img src="demo/featured/speed-after.png" width="135" alt="IShowSpeed after">](demo/featured/speed-after.mp4)<br>[Open MP4](demo/featured/speed-after.mp4?raw=true) |
+| **Total Gaming**<br>Reframed gameplay, title, and captions | [<img src="demo/featured/ajju-before.png" width="135" alt="Total Gaming before">](demo/featured/ajju-before.mp4)<br>[Open MP4](demo/featured/ajju-before.mp4?raw=true) | [<img src="demo/featured/ajju-after.png" width="135" alt="Total Gaming after">](demo/featured/ajju-after.mp4)<br>[Open MP4](demo/featured/ajju-after.mp4?raw=true) |
+
+See the [demo index](REFERENCE-VIDEOS.md) for all 12 clips and their media credits. The [generated showcase](demo/showcase) is available for testing the renderer locally.
 
 ## Why and how it works
 
@@ -79,24 +89,6 @@ For Claude Code, the local plugin manifest lives in [.claude-plugin/plugin.json]
 **Agent prompt to try**
 
 > Probe my 9:16 clip. Find pauses longer than 0.4 seconds, generate a cut in a new file, and show a contact sheet. Retiming matters, so use the cut timeline when adding my SRT. Give me the final MP4 and its duration.
-
-## Creator reference gallery
-
-These nine supplied clips are featured below. The [full 44-video index](REFERENCE-VIDEOS.md) includes all six clipping comparisons, the motion gallery, the ISRO 3D explainer, and the homepage montage. The clips link to their original MP4s hosted by **Priyaansh / aansh.ai**. The credited artists, shows, and streamers are listed beside the relevant examples.
-
-| Watch the original example | What to look for | Source credit |
-| --- | --- | --- |
-| [Arz Kiya Hai](https://cdn.sanity.io/files/fr9bn9rb/production/43e415e63097cc7ff474b1c0bcaa5951ad631ac0.mp4) | Atmospheric lyric composition | Priyaansh motion demo · Anuv Jain track |
-| [Khat](https://cdn.sanity.io/files/fr9bn9rb/production/523f1f5a6d12796a6ee1c3ca6691659b4f7700bf.mp4) | Painterly scene and lyric placement | Priyaansh motion demo · Navjot Ahuja track |
-| [Parvah Nahi](https://cdn.sanity.io/files/fr9bn9rb/production/34809a1e64041528384d3d95510accdc81170d3f.mp4) | Doodles over animated footage | Priyaansh motion demo |
-| [India’s Got Latent comic reel](https://cdn.sanity.io/files/fr9bn9rb/production/b669f2edaf6c2d21eb00d797a23faf5249349730.mp4) | Comic-panel crops and reactions | Priyaansh motion demo · India’s Got Latent, MC Stan episode |
-| [Afsos](https://cdn.sanity.io/files/fr9bn9rb/production/db6b8c1963566e584b4bdede532ebf32f1fc4447.mp4) | Silhouette treatment and restrained type | Priyaansh motion demo · Anuv Jain and AP Dhillon track |
-| [Dooron Dooron](https://cdn.sanity.io/files/fr9bn9rb/production/da59999b555a64959bdc3f108835b11ddd578ed3.mp4) | Night lighting and lyric contrast | Priyaansh motion demo · Paresh Pahuja track |
-| [IShowSpeed · edited](https://priyaanshai.vercel.app/clipping/speed-after.mp4) | Facecam split and timed caption hits | Priyaansh clipping demo · @IShowSpeed |
-| [CarryisLive · raw](https://priyaanshai.vercel.app/clipping/carry-before.mp4) | Source gameplay and facecam arrangement | Priyaansh clipping demo · @CarryisLive |
-| [Total Gaming · edited](https://priyaanshai.vercel.app/clipping/ajju-after.mp4) | Centered gameplay, title, and language-aware captions | Priyaansh clipping demo · @TotalGaming093 |
-
-Explore more in Priyaansh's [motion gallery](https://priyaanshai.vercel.app/motion), [public skills](https://priyaanshai.vercel.app/skills), [effects](https://priyaanshai.vercel.app/effects), [3D examples](https://priyaanshai.vercel.app/3d), and [beat/edit recipes](https://priyaanshai.vercel.app/capcut-edits).
 
 ## Verify
 
