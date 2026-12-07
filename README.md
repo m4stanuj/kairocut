@@ -5,6 +5,10 @@
 [![CI](https://github.com/m4stanuj/kairocut/actions/workflows/ci.yml/badge.svg)](https://github.com/m4stanuj/kairocut/actions/workflows/ci.yml)
 [![MIT License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
+<div align="center">
+  <img src="assets/kairocut-demo.gif" alt="KairoCut Pipeline & Showcase Motion Preview" width="95%" />
+</div>
+
 ## Watch the demos
 
 Click a thumbnail to open its MP4. Use the before and after pairs to compare framing, captions, and pacing.
@@ -34,6 +38,18 @@ See the [demo index](REFERENCE-VIDEOS.md) for all 12 clips and their media credi
 ## Why and how it works
 
 Agents need timestamps and frames they can inspect. KairoCut exposes those directly so an agent can check the cut, diagnose framing, and review subtitle placement before handoff.
+
+<div align="center">
+  <img src="assets/kairocut-pipeline.svg" alt="KairoCut 4-Stage Video Pipeline" width="95%" />
+</div>
+
+```mermaid
+flowchart LR
+    A[Probe Media] --> B[Detect Beats / Silences / WhisperX Cues]
+    B --> C[Cut Silence & Safe-Zone 9:16 Subtitles]
+    C --> D[Contact Sheet & Frame Inspection]
+    D --> E[CPU H.264 Export]
+```
 
 1. **Probe.** Read duration, dimensions, codecs, and frame rate with FFprobe.
 2. **Find cues.** Use optional librosa for musical tempo and beats, the FFmpeg fallback for approximate energy onsets, or optional WhisperX for speech alignment.
