@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 320" fill="none">
+  <rect width="960" height="320" rx="18" fill="#0B1020"/>
+  <rect x="16" y="16" width="928" height="288" rx="14" fill="#1C1524" stroke="#6E4F65" stroke-width="1.5"/>
+  <text x="44" y="54" fill="#F5F0E7" font-family="ui-monospace, Consolas, monospace" font-size="18" font-weight="700">KAIROCUT // DETERMINISTIC AGENT VIDEO PIPELINE</text>
+  <text x="44" y="78" fill="#CEB9C6" font-family="ui-monospace, Consolas, monospace" font-size="12">Cut on the cue. Check the frame.  ·  FastMCP Server + Zero-Server Python CLI + 9:16 Safe Zones</text>
+
+  <rect x="44" y="114" width="194" height="106" rx="10" fill="#2A1F33" stroke="#D88A72" stroke-width="1.5"/>
+  <text x="141" y="144" text-anchor="middle" fill="#D88A72" font-family="ui-monospace, Consolas, monospace" font-size="13" font-weight="700">1. PROBE MEDIA</text>
+  <text x="141" y="168" text-anchor="middle" fill="#F5F0E7" font-family="ui-monospace, Consolas, monospace" font-size="11">probe_media / --cli probe</text>
+  <text x="141" y="190" text-anchor="middle" fill="#CEB9C6" font-family="ui-monospace, Consolas, monospace" font-size="10">FFprobe dimensions, FPS,</text>
+  <text x="141" y="204" text-anchor="middle" fill="#CEB9C6" font-family="ui-monospace, Consolas, monospace" font-size="10">codecs &amp; audio streams</text>
+
+  <line x1="242" y1="167" x2="270" y2="167" stroke="#D88A72" stroke-width="2"/>
+  <polygon points="274,167 266,162 266,172" fill="#D88A72"/>
+
+  <rect x="278" y="114" width="194" height="106" rx="10" fill="#2A1F33" stroke="#E6C89A" stroke-width="1.5"/>
+  <text x="375" y="144" text-anchor="middle" fill="#E6C89A" font-family="ui-monospace, Consolas, monospace" font-size="13" font-weight="700">2. FIND CUES</text>
+  <text x="375" y="168" text-anchor="middle" fill="#F5F0E7" font-family="ui-monospace, Consolas, monospace" font-size="11">beats · silences · WhisperX</text>
+  <text x="375" y="190" text-anchor="middle" fill="#CEB9C6" font-family="ui-monospace, Consolas, monospace" font-size="10">Musical tempo, energy</text>
+  <text x="375" y="204" text-anchor="middle" fill="#CEB9C6" font-family="ui-monospace, Consolas, monospace" font-size="10">onsets &amp; quiet spans</text>
+
+  <line x1="476" y1="167" x2="504" y2="167" stroke="#E6C89A" stroke-width="2"/>
+  <polygon points="508,167 500,162 500,172" fill="#E6C89A"/>
+
+  <rect x="512" y="114" width="194" height="106" rx="10" fill="#2A1F33" stroke="#6EB6A4" stroke-width="1.5"/>
+  <text x="609" y="144" text-anchor="middle" fill="#6EB6A4" font-family="ui-monospace, Consolas, monospace" font-size="13" font-weight="700">3. CUT &amp; CAPTION</text>
+  <text x="609" y="168" text-anchor="middle" fill="#F5F0E7" font-family="ui-monospace, Consolas, monospace" font-size="11">cut-silence · burn-subtitles</text>
+  <text x="609" y="190" text-anchor="middle" fill="#CEB9C6" font-family="ui-monospace, Consolas, monospace" font-size="10">Trim dead air first, then</text>
+  <text x="609" y="204" text-anchor="middle" fill="#CEB9C6" font-family="ui-monospace, Consolas, monospace" font-size="10">safe-zone 9:16 libass burn</text>
+
+  <line x1="710" y1="167" x2="738" y2="167" stroke="#6EB6A4" stroke-width="2"/>
+  <polygon points="742,167 734,162 734,172" fill="#6EB6A4"/>
+
+  <rect x="746" y="114" width="170" height="106" rx="10" fill="#2A1F33" stroke="#D88A72" stroke-width="1.5"/>
+  <text x="831" y="144" text-anchor="middle" fill="#D88A72" font-family="ui-monospace, Consolas, monospace" font-size="13" font-weight="700">4. CHECK FRAME</text>
+  <text x="831" y="168" text-anchor="middle" fill="#F5F0E7" font-family="ui-monospace, Consolas, monospace" font-size="11">extract · contact-sheet</text>
+  <text x="831" y="190" text-anchor="middle" fill="#CEB9C6" font-family="ui-monospace, Consolas, monospace" font-size="10">Visual contact sheet audit</text>
+  <text x="831" y="204" text-anchor="middle" fill="#CEB9C6" font-family="ui-monospace, Consolas, monospace" font-size="10">before final H.264 handoff</text>
+
+  <text x="44" y="266" fill="#CEB9C6" font-family="ui-monospace, Consolas, monospace" font-size="11">6 Local Showcase Renders: lyric · beat · portrait · effects · paper · orbit  |  Verified via ruff + pytest</text>
+</svg>
