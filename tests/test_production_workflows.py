@@ -98,3 +98,21 @@ def test_stdio_lists_tools_and_probes_media():
             assert result.structured_content["video"]["height"] == 960
 
     asyncio.run(exercise())
+
+
+def test_cli_probe_showcase_beat_clip():
+    cli = subprocess.run(
+        [
+            sys.executable,
+            str(SERVER),
+            "--cli",
+            "probe",
+            str(ROOT / "demo" / "showcase" / "beat.mp4"),
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    probed = json.loads(cli.stdout)
+    assert probed["video"]["width"] > 0
+    assert probed["duration_sec"] > 5.0
