@@ -116,3 +116,68 @@ def test_cli_probe_showcase_beat_clip():
     probed = json.loads(cli.stdout)
     assert probed["video"]["width"] > 0
     assert probed["duration_sec"] > 5.0
+
+
+def test_stdio_registers_expanded_eighteen_tools():
+    async def check_tools():
+        transport = PythonStdioTransport(script_path=SERVER, python_cmd=sys.executable)
+        async with Client(transport) as client:
+            tools = {tool.name for tool in await client.list_tools()}
+            assert {
+                "normalize_loudness",
+                "reframe_portrait_split",
+                "fetch_broll",
+                "list_sfx_pack",
+                "mix_sfx",
+                "gemini_media",
+                "generate_voiceover",
+                "list_openmontage_pipelines",
+                "render_remotion_composition",
+            } <= tools
+            assert len(tools) == 18
+
+    asyncio.run(check_tools())
+
+
+def test_sfx_loudnorm_and_portrait_reframe(tmp_path):
+    pack = vds.list_sfx_pack()
+    assert len(pack["files"]) == 5
+
+    raw_clip = tmp_path / "landscape.mp4"
+    subprocess.run(
+        [
+            vds._find_bin("ffmpeg"),
+            "-v",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            "color=navy:s=640x360:d=1",
+            "-f",
+            "lavfi",
+            "-i",
+            "sine=f=440:d=1",
+            "-c:v",
+            "libx264",
+            "-c:a",
+            "aac",
+            str(raw_clip),
+        ],
+        check=True,
+        capture_output=True,
+    )
+
+    norm_out = tmp_path / "norm.mp4"
+    norm_res = vds.normalize_loudness(str(raw_clip), str(norm_out))
+    assert norm_res["target_lufs"] == -14.0
+    assert norm_res["meta"]["audio"]["sample_rate"] == "48000"
+
+    reframed = tmp_path / "portrait_9x16.mp4"
+    ref_res = vds.reframe_portrait_split(str(raw_clip), str(reframed), width=540, height=960)
+    assert ref_res["meta"]["video"]["width"] == 540
+    assert ref_res["meta"]["video"]["height"] == 960
+
+    mixed_wav = tmp_path / "mixed.wav"
+    sfx_res = vds.mix_sfx(str(raw_clip), [{"sfx": "pop", "ms": 200, "gain_db": -8}], str(mixed_wav))
+    assert sfx_res["events_mixed"] == 1
+    assert mixed_wav.stat().st_size > 1000

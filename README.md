@@ -85,9 +85,20 @@ Use the CLI on your own media. It runs without FastMCP.
 python mcp/video_director_server.py --cli probe input.mp4
 python mcp/video_director_server.py --cli beats soundtrack.wav
 python mcp/video_director_server.py --cli cut-silence input.mp4 cut.mp4
-python mcp/video_director_server.py --cli contact-sheet cut.mp4 preview.png
-python mcp/video_director_server.py --cli burn-subtitles cut.mp4 captions.srt final.mp4 --safe-zone-9x16
+python mcp/video_director_server.py --cli normalize-loudness cut.mp4 mastered.mp4 --lufs -14
+python mcp/video_director_server.py --cli reframe-9x16 mastered.mp4 portrait.mp4
+python mcp/video_director_server.py --cli contact-sheet portrait.mp4 preview.png
+python mcp/video_director_server.py --cli burn-subtitles portrait.mp4 captions.srt final.mp4 --safe-zone-9x16
+python mcp/video_director_server.py --cli sfx
+python mcp/video_director_server.py --cli mix-sfx final.mp4 out.wav --events '[{"sfx":"pop","ms":250}]'
 ```
+
+### 18 FastMCP Studio Tools
+
+In addition to core probe/cue/cut/caption verification, the unified server exposes M4ST production tools directly over FastMCP:
+- **Core Analysis & Cutting:** `probe_media`, `download_media`, `detect_silences`, `detect_beats`, `remove_silence`, `extract_frame`, `build_contact_sheet`, `burn_subtitles`, `transcribe_words`
+- **Creator Reframe & Mastering:** `normalize_loudness` (`-14 LUFS`), `reframe_portrait_split` (`9:16` vertical reframe with ambient blurred backdrop)
+- **SFX, B-Roll & Multi-Engine Bridges:** `list_sfx_pack`, `mix_sfx` (bundled 48 kHz WAVs under `assets/sfx/`), `fetch_broll` (`broll_fetcher.py`), `generate_voiceover`, `gemini_media`, `list_openmontage_pipelines`, `render_remotion_composition`
 
 Use the safe-zone flag for a 9:16 input with short subtitle cues and check it against your target platform overlay. Write captions against the cut, since trimming changes the timeline.
 
