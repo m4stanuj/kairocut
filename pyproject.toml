@@ -17,6 +17,7 @@ dependencies = [
 dev = [
   "pytest>=8.0.0",
   "ruff>=0.8.0",
+  "pillow>=10.0.0",
 ]
 audio = [
   "librosa>=0.10.0",
@@ -31,6 +32,10 @@ line-length = 120
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I"]
+
+[tool.ruff.lint.per-file-ignores]
+"scripts/showcase.py" = ["E402"]
+"tests/test_production_workflows.py" = ["E402"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
