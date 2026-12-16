@@ -2,7 +2,7 @@ $checks = @(
   @{ name = "yt-dlp"; cmd = { Get-Command yt-dlp -ErrorAction SilentlyContinue } },
   @{ name = "ffmpeg"; cmd = { Get-Command ffmpeg -ErrorAction SilentlyContinue } },
   @{ name = "ffprobe"; cmd = { Get-Command ffprobe -ErrorAction SilentlyContinue } },
-  @{ name = "whisperx"; cmd = { Test-Path "$env:USERPROFILE\.gemini\antigravity-ide\scratch\mcp-servers\whisperx-env\.venv\Scripts\whisperx.exe" } }
+  @{ name = "whisperx"; cmd = { (Get-Command whisperx -ErrorAction SilentlyContinue) -or ($env:WHISPERX_BIN -and (Test-Path $env:WHISPERX_BIN)) } }
 )
 
 foreach ($c in $checks) {

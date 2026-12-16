@@ -2,19 +2,27 @@
 
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 from pathlib import Path
 
-FFMPEG_FALLBACK = (
-    r"C:\Users\m4st\.gemini\antigravity-ide\scratch\tools\kdenlive"
-    r"\kdenlive-26.08.3_standalone\bin\ffmpeg.exe"
-)
-
 
 def resolve_ffmpeg() -> str:
-    """Locate ffmpeg binary."""
-    return shutil.which("ffmpeg") or FFMPEG_FALLBACK
+    """Locate ffmpeg binary from PATH, FFMPEG_BIN, or KDENLIVE_BIN."""
+    hit = shutil.which("ffmpeg")
+    if hit:
+        return hit
+    env_ffmpeg = os.environ.get("FFMPEG_BIN", "").strip()
+    if env_ffmpeg and Path(env_ffmpeg).exists():
+        return env_ffmpeg
+    kdenlive_bin = os.environ.get("KDENLIVE_BIN", "").strip()
+    if kdenlive_bin:
+        ext = ".exe" if os.name == "nt" else ""
+        cand = Path(kdenlive_bin) / f"ffmpeg{ext}"
+        if cand.exists():
+            return str(cand)
+    raise FileNotFoundError("ffmpeg not found in PATH. Set FFMPEG_BIN or KDENLIVE_BIN.")
 
 
 def build_sfx_pack(out_dir: Path) -> list[Path]:

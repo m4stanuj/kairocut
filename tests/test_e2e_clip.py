@@ -1,14 +1,17 @@
 """End-to-end synthetic clip smoke test for KairoCut Video Director."""
 from __future__ import annotations
 
+import shutil
 import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "mcp"))
 
-import video_director_server as vds
+import video_director_server as vds  # noqa: E402
 
 
 def test_synthetic_clip_e2e(tmp_path: Path) -> None:
@@ -54,3 +57,25 @@ def test_synthetic_clip_e2e(tmp_path: Path) -> None:
 
     cs = vds.build_contact_sheet(str(cut_mp4), output_image=str(sheet_png), cols=2, rows=2)
     assert cs["size_bytes"] > 200
+
+    impact_mp4 = tmp_path / "impact.mp4"
+    imp = vds.apply_anime_impact(str(cut_mp4), str(impact_mp4), impact_time_sec=0.3, freeze_sec=0.12, zoom=1.18)
+    assert imp["meta"]["duration_sec"] > 0.5
+
+
+def test_optional_earshot_sfx(tmp_path: Path) -> None:
+    try:
+        vds._find_earshot()
+    except FileNotFoundError:
+        pytest.skip("earshot CLI not installed on this runner")
+    sfx_wav = tmp_path / "click.wav"
+    sfx = vds.generate_sfx("ui click", str(sfx_wav))
+    assert sfx["size_bytes"] > 1000
+
+
+def test_optional_sculta_3d_prop(tmp_path: Path) -> None:
+    if not (shutil.which("npx") or shutil.which("npx.cmd")):
+        pytest.skip("npx not installed on this runner")
+    prop_glb = tmp_path / "prop.glb"
+    prop = vds.render_3d_prop("prop = box(1, 1, 1)", str(prop_glb))
+    assert prop["size_bytes"] > 500

@@ -18,14 +18,16 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg
-          pip install -q fastmcp pillow pytest ruff
+          pip install -q -e ".[dev]"
       - name: Lint & JSON check
         run: |
-          ruff check mcp/ scripts/ tests/
+          ruff check .
           python -m json.tool stack.json > /dev/null
           python -m json.tool .claude-plugin/plugin.json > /dev/null
           python -m json.tool mcp_config.example.json > /dev/null
-      - name: Run E2E checks
+      - name: Run offline quickstart demo
+        run: python demos/quickstart_demo.py
+      - name: Run E2E synthetic clip test
         run: pytest -v
       - name: Rebuild the playable showcase
         run: python scripts/showcase.py

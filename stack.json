@@ -9,15 +9,18 @@
     "skills/spotify-lyric-card",
     "skills/red-rap-captions",
     "skills/podcast-shorts-safezone",
-    "skills/documentary-paint-reel"
+    "skills/documentary-paint-reel",
+    "templates/anime-impact-edit"
   ],
   "pipeline": {
-    "acquire": ["yt-dlp"],
+    "voiceover": ["sarvam-bulbul-v3", "fish-s2.1-pro-free", "voiceover-studio", "edge-tts"],
+    "acquire": ["yt-dlp", "broll-fetcher"],
     "transcribe": ["faster-whisper", "whisperx"],
     "rough_cut": ["makemyclip", "ghost-editor", "kairocut:remove_silence"],
-    "motion_and_3d": ["remotion", "motion-skills", "threejs-skills", "hyperframes"],
+    "audio_sfx": ["earshot", "kairocut:mix_sfx"],
+    "motion_and_3d": ["remotion", "motion-skills", "threejs-skills", "hyperframes", "sculta-3d"],
     "shorts_and_full_auto": ["claude-shorts", "openmontage", "claude-code-video-toolkit"],
-    "finish_and_render": ["ffmpeg-skill", "kdenlive-studio", "edge-tts", "kairocut:build_contact_sheet"]
+    "finish_and_render": ["ffmpeg-skill", "kdenlive-studio", "edge-tts", "kairocut:build_contact_sheet", "kairocut:apply_anime_impact"]
   },
   "encoding_defaults": {
     "video_codec": "libx264",

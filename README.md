@@ -51,10 +51,23 @@ flowchart LR
     D --> E[CPU H.264 Export]
 ```
 
-1. **Probe.** Read duration, dimensions, codecs, and frame rate with FFprobe.
-2. **Find cues.** Use optional librosa for musical tempo and beats, the FFmpeg fallback for approximate energy onsets, or optional WhisperX for speech alignment.
-3. **Edit.** Trim silence first and write or retime captions for the shortened timeline. For 9:16 footage, the subtitle option applies a bottom inset sized for a 420 px reference margin at 1080×1920.
-4. **Review.** Build a contact sheet from the draft, inspect cue boundaries at full size, then encode with CPU H.264 and probe the exported file.
+### Included MCP Tools ([`mcp/video_director_server.py`](mcp/video_director_server.py))
+| Tool | Purpose |
+| :--- | :--- |
+| `probe_media` | `ffprobe` JSON metadata (duration, fps, codecs, resolution) |
+| `download_media` | `yt-dlp` video or audio acquisition |
+| `detect_silences` / `remove_silence` | `ffmpeg silencedetect` + smooth `trim`/`atrim` concat |
+| `detect_beats` | `librosa` BPM/beats with zero-dep `ffmpeg` RMS peak fallback |
+| `transcribe_words` | `whisperX` forced `wav2vec2` word alignment |
+| `burn_subtitles` | Styled SRT burn-in with `safe_zone_9x16=True` support |
+| `build_contact_sheet` | **Snapshot-First QA** — tiles 4 evenly spaced frames into one PNG |
+| `extract_frame` | Single-frame PNG export for visual inspection |
+| `generate_voiceover` / `fetch_broll` | `edge-tts` neural narration & Pexels/Pixabay stock B-roll acquisition |
+| `list_sfx_pack` / `mix_sfx` | 48 kHz editorial SFX pack listing & timeline audio mixing |
+| `generate_sfx` | Procedural CPU SFX synthesis (`earshot`, zero ML weights) |
+| `render_3d_prop` | Watertight `.glb` / studio `.png` 3D props (`sculta-3d` WASM) |
+| `apply_anime_impact` | Single-frame invert flash + punch-in zoom (`templates/anime-impact-edit`) |
+| `render_remotion_composition` / `list_openmontage_pipelines` | Remotion React render & OpenMontage 12-pipeline discovery |
 
 | Built-in tool | Requires |
 | --- | --- |
@@ -74,9 +87,11 @@ Use Python 3.12 and put FFmpeg and FFprobe on PATH. Use an FFmpeg build with lib
 ```sh
 git clone https://github.com/m4stanuj/kairocut.git
 cd kairocut
-python -m pip install pillow
-python scripts/showcase.py
-python scripts/showcase.py --scene portrait --scene beat --output output/review
+pip install -e ".[dev]"             # Or: pip install -r requirements.txt
+.\scripts\verify.ps1               # Windows binary + skill check (Linux/macOS: bash scripts/install.sh)
+python demos/quickstart_demo.py    # Offline-safe quickstart (zero API keys, zero GPU)
+python scripts/demo.py             # Generates 4-style demo + contact sheet PNG (requires ffmpeg)
+pytest -v                          # Automated E2E clip + beat + silence + contact-sheet test
 ```
 
 Use the CLI on your own media. It runs without FastMCP.
@@ -102,7 +117,23 @@ In addition to core probe/cue/cut/caption verification, the unified server expos
 
 Use the safe-zone flag for a 9:16 input with short subtitle cues and check it against your target platform overlay. Write captions against the cut, since trimming changes the timeline.
 
-### Connect an agent
+| # | Upstream Project | Creator / Repo | Role in KairoCut |
+| :-: | :--- | :--- | :--- |
+| **01** | **yt-dlp** | [`yt-dlp/yt-dlp`](https://github.com/yt-dlp/yt-dlp) | Reference video & audio acquisition |
+| **02** | **Whisper & faster-whisper** | [`openai/whisper`](https://github.com/openai/whisper) · [`SYSTRAN/faster-whisper`](https://github.com/SYSTRAN/faster-whisper) | Fast multilingual speech-to-text (incl. Hindi/Hinglish) |
+| **03** | **WhisperX** | [`m-bain/whisperX`](https://github.com/m-bain/whisperX) | Forced `wav2vec2` word-level alignment |
+| **04** | **FFmpeg Skill** | [`kajisho5/ffmpeg-skill`](https://github.com/kajisho5/ffmpeg-skill) | 41 agentic FFmpeg trim, crop, loudness & check tools |
+| **05** | **Ghost Editor** | [`kurbaitaev/ghost-editor`](https://github.com/kurbaitaev/ghost-editor) | Talking-head reel recipes & templates |
+| **06** | **Claude Shorts** | [`agricidaniel/claude-shorts`](https://github.com/agricidaniel/claude-shorts) | Long-form video to vertical Shorts |
+| **07** | **Hyperframes** | [`heygen-com/hyperframes`](https://github.com/heygen-com/hyperframes) | Programmatic frame & composition engine |
+| **08** | **Remotion Skills** | [`remotion-dev/skills`](https://github.com/remotion-dev/skills) | 15 official React-based video, caption & render skills |
+| **09** | **Motion Skills** | [`iart-ai/motion-skills`](https://github.com/iart-ai/motion-skills) | Motion design, Manim, GSAP & kinetic typography |
+| **10** | **Three.js Skills** | [`cloudai-x/threejs-skills`](https://github.com/cloudai-x/threejs-skills) | 13 modular WebGL/R3F 3D shaders, lighting & animation skills |
+| **11** | **Claude Code Video Toolkit** | [`digitalsamba/claude-code-video-toolkit`](https://github.com/digitalsamba/claude-code-video-toolkit) | Script, AI voiceover, music & render pipeline |
+| **12** | **Awesome Claude Video Skills** | [`zhuyansen/awesome-claude-video-skills`](https://github.com/zhuyansen/awesome-claude-video-skills) | Curated directory of 590+ security-graded video repos |
+| **13** | **Earshot** *(MIT)* | [`Leonxlnx/earshot`](https://github.com/Leonxlnx/earshot) | CPU-only procedural SFX synthesis (`generate_sfx`, zero ML weights) |
+| **14** | **Sculta** *(GPL-3.0-or-later, external CLI/WASM)* | [`wrong-nebula/sculta`](https://github.com/wrong-nebula/sculta) | Optional external `npx sculta-3d` 3D prop/GLB renderer (`render_3d_prop`, not bundled in KairoCut MIT code) |
+| **+** | **M4ST Studio Integrations** | Kdenlive/MLT (`melt`), `edge-tts`, MakeMyClip *(MIT)*, OpenMontage *(AGPLv3)* | Timeline NLE rendering, neural voice synthesis & Anime Impact presets |
 
 Install FastMCP into the Python environment you want your client to launch. The [example JSON](mcp_config.example.json) shows the stdio server command. Use an absolute path to the script and the matching Python interpreter when configuring your client.
 

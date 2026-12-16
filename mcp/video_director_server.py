@@ -22,13 +22,6 @@ try:
 except ImportError:
     FastMCP = None  # type: ignore
 
-DEFAULT_KDENLIVE_BIN = Path(
-    os.environ.get(
-        "KDENLIVE_BIN",
-        str(Path.home() / ".gemini/antigravity-ide/scratch/tools/kdenlive/kdenlive-26.08.3_standalone/bin"),
-    )
-)
-
 # Instagram Reels / YouTube Shorts safe margins on 1080x1920 vertical canvas
 REEL_SAFE_ZONE = {"width": 1080, "height": 1920, "top_margin_px": 250, "bottom_margin_px": 420}
 
@@ -38,14 +31,24 @@ def _find_bin(name: str) -> str:
     if hit:
         return hit
     ext = ".exe" if os.name == "nt" else ""
-    cand = DEFAULT_KDENLIVE_BIN / f"{name}{ext}"
-    if cand.exists():
-        return str(cand)
-    if name == "whisperx":
-        wx = Path.home() / ".gemini/antigravity-ide/scratch/mcp-servers/whisperx-env/.venv/Scripts/whisperx.exe"
-        if wx.exists():
-            return str(wx)
-    raise FileNotFoundError(f"Required binary '{name}' not found in PATH or default M4ST tools directory.")
+    env_override = os.environ.get(f"{name.upper().replace('-', '_')}_BIN", "").strip()
+    if env_override and Path(env_override).exists():
+        return env_override
+    kdenlive_bin = os.environ.get("KDENLIVE_BIN", "").strip()
+    if kdenlive_bin:
+        cand = Path(kdenlive_bin) / f"{name}{ext}"
+        if cand.exists():
+            return str(cand)
+    raise FileNotFoundError(
+        f"Required binary '{name}' not found in PATH. Set {name.upper().replace('-', '_')}_BIN or KDENLIVE_BIN."
+    )
+
+
+def _find_optional_dir(*candidates: Path) -> Path | None:
+    for c in candidates:
+        if c.exists():
+            return c
+    return None
 
 
 def _find_optional_dir(*candidates: Path) -> Path | None:
@@ -75,7 +78,12 @@ def probe_media(media_path: str) -> dict[str, Any]:
         "duration_sec": round(float(fmt.get("duration", 0.0)), 3),
         "size_bytes": int(fmt.get("size", 0)),
         "video": (
-            {"codec": v.get("codec_name"), "width": v.get("width"), "height": v.get("height"), "fps": v.get("r_frame_rate")}
+            {
+                "codec": v.get("codec_name"),
+                "width": v.get("width"),
+                "height": v.get("height"),
+                "fps": v.get("r_frame_rate"),
+            }
             if v
             else None
         ),
@@ -109,7 +117,18 @@ def detect_silences(media_path: str, noise_db: float = -35.0, min_duration: floa
     ffmpeg = _find_bin("ffmpeg")
     p = Path(media_path).expanduser().resolve()
     proc = subprocess.run(
-        [ffmpeg, "-i", str(p), "-map", "0:a:0", "-af", f"silencedetect=noise={noise_db}dB:d={min_duration}", "-f", "null", "-"],
+        [
+            ffmpeg,
+            "-i",
+            str(p),
+            "-map",
+            "0:a:0",
+            "-af",
+            f"silencedetect=noise={noise_db}dB:d={min_duration}",
+            "-f",
+            "null",
+            "-",
+        ],
         check=True,
         capture_output=True,
         text=True,
@@ -179,7 +198,12 @@ def detect_beats(media_path: str, threshold_db: float = -22.0) -> dict[str, Any]
         return {"engine": "ffmpeg-rms-fallback", "threshold_db": threshold_db, "beat_times_sec": peaks[:200]}
 
 
-def remove_silence(media_path: str, output_path: str, noise_db: float = -35.0, min_duration: float = 0.4) -> dict[str, Any]:
+def remove_silence(
+    media_path: str,
+    output_path: str,
+    noise_db: float = -35.0,
+    min_duration: float = 0.4,
+) -> dict[str, Any]:
     """Trim silent segments and re-encode cleanly with CPU libx264 (-preset fast)."""
     ffmpeg = _find_bin("ffmpeg")
     source = Path(media_path).expanduser().resolve()
@@ -224,7 +248,89 @@ def remove_silence(media_path: str, output_path: str, noise_db: float = -35.0, m
         cmd += ["-map", "[outa]", "-c:a", "aac", "-b:a", "192k"]
     cmd.append(str(out_p))
     subprocess.run(cmd, check=True, capture_output=True, text=True, timeout=300)
-    return {"output": str(out_p), "silences_removed": len(silences), "kept_segments": len(keep), "meta": probe_media(str(out_p))}
+    return {
+        "output": str(out_p),
+        "silences_removed": len(silences),
+        "kept_segments": len(keep),
+        "meta": probe_media(str(out_p)),
+    }
+
+
+def normalize_loudness(
+    media_path: str,
+    output_path: str,
+    target_lufs: float = -14.0,
+    true_peak: float = -1.5,
+    lra: float = 11.0,
+) -> dict[str, Any]:
+    """Normalize audio track to target integrated LUFS while copying video stream."""
+    ffmpeg = _find_bin("ffmpeg")
+    source = Path(media_path).expanduser().resolve()
+    out_p = Path(output_path).expanduser().resolve()
+    if source == out_p:
+        raise ValueError("Choose an output path different from the input.")
+    meta = probe_media(str(source))
+    if meta["audio"] is None:
+        raise ValueError(f"Cannot normalize loudness: '{source.name}' has no audio stream.")
+    out_p.parent.mkdir(parents=True, exist_ok=True)
+    filter_expr = f"loudnorm=I={target_lufs}:TP={true_peak}:LRA={lra}"
+    cmd = [ffmpeg, "-y", "-i", str(source), "-af", filter_expr]
+    if meta["video"] is not None:
+        cmd += ["-c:v", "copy"]
+    cmd += ["-c:a", "aac", "-b:a", "192k", "-ar", "48000", str(out_p)]
+    subprocess.run(cmd, check=True, capture_output=True, text=True, timeout=240)
+    return {
+        "output": str(out_p),
+        "target_lufs": target_lufs,
+        "true_peak_db": true_peak,
+        "meta": probe_media(str(out_p)),
+    }
+
+
+def reframe_portrait_split(
+    video_path: str,
+    output_path: str,
+    width: int = 1080,
+    height: int = 1920,
+    blur_sigma: int = 24,
+) -> dict[str, Any]:
+    """Reframe landscape/square video into 9:16 vertical stage with ambient blurred backdrop."""
+    ffmpeg = _find_bin("ffmpeg")
+    source = Path(video_path).expanduser().resolve()
+    out_p = Path(output_path).expanduser().resolve()
+    if source == out_p:
+        raise ValueError("Choose an output path different from the input.")
+    meta = probe_media(str(source))
+    if meta["video"] is None:
+        raise ValueError(f"Cannot reframe video: '{source.name}' has no video stream.")
+    out_p.parent.mkdir(parents=True, exist_ok=True)
+    vf = (
+        f"split[bg][fg];"
+        f"[bg]scale={width}:{height}:force_original_aspect_ratio=increase,crop={width}:{height},boxblur={blur_sigma}:1[b];"
+        f"[fg]scale={width}:-2:force_original_aspect_ratio=decrease[f];"
+        f"[b][f]overlay=(W-w)/2:(H-h)/2"
+    )
+    cmd = [
+        ffmpeg,
+        "-y",
+        "-i",
+        str(source),
+        "-filter_complex",
+        vf,
+        "-c:v",
+        "libx264",
+        "-preset",
+        "fast",
+        "-threads",
+        "16",
+        "-pix_fmt",
+        "yuv420p",
+    ]
+    if meta["audio"] is not None:
+        cmd += ["-c:a", "aac", "-b:a", "192k"]
+    cmd += ["-movflags", "+faststart", str(out_p)]
+    subprocess.run(cmd, check=True, capture_output=True, text=True, timeout=300)
+    return {"output": str(out_p), "aspect": f"{width}x{height}", "meta": probe_media(str(out_p))}
 
 
 def normalize_loudness(
@@ -314,7 +420,12 @@ def extract_frame(video_path: str, timestamp_sec: float = 0.5, output_image: str
     return {"frame": str(out_p), "size_bytes": out_p.stat().st_size}
 
 
-def build_contact_sheet(video_path: str, output_image: str = "contact_sheet.png", cols: int = 2, rows: int = 2) -> dict[str, Any]:
+def build_contact_sheet(
+    video_path: str,
+    output_image: str = "contact_sheet.png",
+    cols: int = 2,
+    rows: int = 2,
+) -> dict[str, Any]:
     """Snapshot-First QA: tile evenly spaced frames from video into one contact-sheet PNG before final render."""
     ffmpeg = _find_bin("ffmpeg")
     meta = probe_media(video_path)
@@ -389,18 +500,39 @@ def burn_subtitles(video_path: str, srt_path: str, output_path: str, safe_zone_9
     return {"output": str(out_p), "safe_zone_9x16": safe_zone_9x16, "meta": probe_media(str(out_p))}
 
 
-def transcribe_words(media_path: str, engine: str = "whisperx", model: str = "small", language: str | None = None, output_dir: str = "transcripts") -> dict[str, Any]:
+def transcribe_words(
+    media_path: str,
+    engine: str = "whisperx",
+    model: str = "small",
+    language: str | None = None,
+    output_dir: str = "transcripts",
+) -> dict[str, Any]:
     """Run word-level transcription via whisperx CLI."""
     out_dir = Path(output_dir).expanduser().resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
     p = Path(media_path).expanduser().resolve()
     if engine == "whisperx":
         wx = _find_bin("whisperx")
-        cmd = [wx, str(p), "--model", model, "--output_dir", str(out_dir), "--output_format", "all", "--compute_type", "int8"]
+        cmd = [
+            wx,
+            str(p),
+            "--model",
+            model,
+            "--output_dir",
+            str(out_dir),
+            "--output_format",
+            "all",
+            "--compute_type",
+            "int8",
+        ]
         if language:
             cmd += ["--language", language]
         subprocess.run(cmd, check=True, capture_output=True, text=True, timeout=600)
-        return {"engine": "whisperx", "output_dir": str(out_dir), "files": sorted(x.name for x in out_dir.glob(f"{p.stem}.*"))}
+        return {
+            "engine": "whisperx",
+            "output_dir": str(out_dir),
+            "files": sorted(x.name for x in out_dir.glob(f"{p.stem}.*")),
+        }
     raise ValueError(f"Unsupported engine '{engine}'. Use 'whisperx' or m4st-audio MCP.")
 
 
@@ -414,12 +546,15 @@ def generate_voiceover(
     bgm_path: str | None = None,
 ) -> dict[str, Any]:
     """Generate broadcast-polished voiceover (-14 LUFS) via optional Voiceover Studio bridge."""
+    env_script = os.environ.get("VOICEOVER_STUDIO_SCRIPT", "").strip()
     studio_script = _find_optional_dir(
+        *( [Path(env_script)] if env_script else [] ),
         Path(__file__).resolve().parents[2] / "voiceover-studio" / "voiceover.py",
-        Path.home() / ".gemini/antigravity/scratch/voiceover-studio/voiceover.py",
     )
     if studio_script is None:
-        raise FileNotFoundError("voiceover.py bridge not installed in local workspace or ~/.gemini/antigravity/scratch.")
+        raise FileNotFoundError(
+            "voiceover.py bridge not found. Set VOICEOVER_STUDIO_SCRIPT or place voiceover-studio/ next to this repo."
+        )
     out_dir = Path(output_dir).expanduser().resolve()
     cmd = [
         sys.executable,
@@ -473,9 +608,10 @@ def gemini_media(
 
 def list_openmontage_pipelines() -> dict[str, Any]:
     """List available OpenMontage YAML production pipelines when installed."""
+    env_dir = os.environ.get("OPENMONTAGE_PIPELINES_DIR", "").strip()
     p_dir = _find_optional_dir(
+        *( [Path(env_dir)] if env_dir else [] ),
         Path(__file__).resolve().parents[2] / "repos" / "openmontage" / "pipeline_defs",
-        Path.home() / ".gemini/antigravity/scratch/repos/openmontage/pipeline_defs",
     )
     if p_dir is None:
         return {"pipelines_dir": "", "pipelines": []}
@@ -570,7 +706,8 @@ def mix_sfx(
         filters.append(f"[{idx}:a]volume={gain_db}dB,adelay={delay_ms}|{delay_ms}{lbl}")
         mix_labels.append(lbl)
 
-    filter_complex = ";".join(filters) + f";{''.join(mix_labels)}amix=inputs={len(mix_labels)}:duration=first:normalize=0[out]"
+    amix_expr = f"{''.join(mix_labels)}amix=inputs={len(mix_labels)}:duration=first:normalize=0[out]"
+    filter_complex = ";".join(filters) + f";{amix_expr}"
     subprocess.run(
         [ffmpeg, "-y", *inputs, "-filter_complex", filter_complex, "-map", "[out]", "-ar", "48000", str(out_p)],
         check=True,
@@ -579,6 +716,118 @@ def mix_sfx(
         timeout=120,
     )
     return {"output": str(out_p), "events_mixed": len(sfx_events), "meta": probe_media(str(out_p))}
+
+
+def _find_earshot() -> str:
+    hit = shutil.which("earshot")
+    if hit:
+        return hit
+    env_bin = os.environ.get("EARSHOT_BIN", "").strip()
+    if env_bin and Path(env_bin).exists():
+        return env_bin
+    raise FileNotFoundError("earshot CLI not found in PATH or EARSHOT_BIN. Install via: pip install earshot")
+
+
+def generate_sfx(prompt: str, output_path: str = "sfx_generated.wav") -> dict[str, Any]:
+    """Generate a procedural CPU SFX WAV from text using Earshot (zero ML weights)."""
+    earshot = _find_earshot()
+    out_p = Path(output_path).expanduser().resolve()
+    out_p.parent.mkdir(parents=True, exist_ok=True)
+    res = subprocess.run(
+        [earshot, "make", prompt, "-o", str(out_p)],
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=True,
+    )
+    if not out_p.exists() or out_p.stat().st_size == 0:
+        raise RuntimeError(f"Earshot failed to write {out_p}: {res.stderr}")
+    return {
+        "output": str(out_p),
+        "prompt": prompt,
+        "size_bytes": out_p.stat().st_size,
+        "summary": res.stdout.strip(),
+    }
+
+
+def render_3d_prop(sculta_code: str, output_path: str = "prop.png", view: str = "iso") -> dict[str, Any]:
+    """Render a watertight 3D prop (.glb or studio .png) in milliseconds via Sculta WASM."""
+    npx = shutil.which("npx") or shutil.which("npx.cmd")
+    if not npx:
+        raise FileNotFoundError("npx not found in PATH.")
+    out_p = Path(output_path).expanduser().resolve()
+    out_p.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile("w", suffix=".sculta", delete=False, encoding="utf-8") as tmp:
+        tmp.write(sculta_code.rstrip() + "\n")
+        tmp_path = Path(tmp.name)
+    try:
+        flag = "--render" if out_p.suffix.lower() == ".png" else "--out"
+        cmd = [npx, "-y", "sculta-3d", "eval", "--strict", "--scene", flag, str(out_p)]
+        if flag == "--render":
+            cmd.extend(["--view", view])
+        cmd.append(str(tmp_path))
+        res = subprocess.run(cmd, capture_output=True, text=True, timeout=60, check=True)
+    finally:
+        tmp_path.unlink(missing_ok=True)
+    if not out_p.exists() or out_p.stat().st_size == 0:
+        raise RuntimeError(f"Sculta failed to write {out_p}: {res.stderr}")
+    return {
+        "output": str(out_p),
+        "size_bytes": out_p.stat().st_size,
+        "sculta_log": res.stdout.strip(),
+    }
+
+
+def apply_anime_impact(
+    video_path: str,
+    output_path: str,
+    impact_time_sec: float,
+    freeze_sec: float = 0.12,
+    zoom: float = 1.18,
+) -> dict[str, Any]:
+    """Apply anime impact frame (single-frame invert flash + punch-in zoom) at impact_time_sec."""
+    ffmpeg = _find_bin("ffmpeg")
+    in_p = Path(video_path).expanduser().resolve()
+    out_p = Path(output_path).expanduser().resolve()
+    if not in_p.exists():
+        raise FileNotFoundError(f"Media file not found: {in_p}")
+    out_p.parent.mkdir(parents=True, exist_ok=True)
+
+    meta = probe_media(str(in_p))
+    video = meta.get("video")
+    if not video:
+        raise ValueError(f"Cannot apply anime impact: '{in_p.name}' has no video stream.")
+    in_w = int(video["width"])
+    in_h = int(video["height"])
+
+    flash_end = round(impact_time_sec + 0.04, 3)
+    zoom_end = round(impact_time_sec + max(freeze_sec, 0.08), 3)
+    z_expr = f"if(between(t,{impact_time_sec},{zoom_end}),{zoom},1)"
+    vf = (
+        f"negate=enable='between(t,{impact_time_sec},{flash_end})',"
+        f"scale=w='iw*{z_expr}':h='ih*{z_expr}':eval=frame,"
+        f"crop=w={in_w}:h={in_h}:x='(iw-{in_w})/2':y='(ih-{in_h})/2'"
+    )
+    subprocess.run(
+        [
+            ffmpeg, "-y", "-i", str(in_p),
+            "-vf", vf,
+            "-c:v", "libx264", "-preset", "fast", "-threads", "16",
+            "-c:a", "copy",
+            str(out_p),
+        ],
+        capture_output=True,
+        text=True,
+        timeout=120,
+        check=True,
+    )
+    return {
+        "output": str(out_p),
+        "impact_time_sec": impact_time_sec,
+        "freeze_sec": freeze_sec,
+        "zoom": zoom,
+        "meta": probe_media(str(out_p)),
+    }
 
 
 if FastMCP is not None:
@@ -602,6 +851,9 @@ if FastMCP is not None:
         fetch_broll,
         list_sfx_pack,
         mix_sfx,
+        generate_sfx,
+        render_3d_prop,
+        apply_anime_impact,
     ):
         mcp.tool()(fn)
 
@@ -646,6 +898,19 @@ def main() -> None:
         p_mix.add_argument("path")
         p_mix.add_argument("out")
         p_mix.add_argument("--events", default="[]")
+        p_gsfx = sub.add_parser("generate-sfx")
+        p_gsfx.add_argument("prompt")
+        p_gsfx.add_argument("out")
+        p_r3d = sub.add_parser("render-3d")
+        p_r3d.add_argument("code")
+        p_r3d.add_argument("out")
+        p_r3d.add_argument("--view", default="iso")
+        p_imp = sub.add_parser("anime-impact")
+        p_imp.add_argument("path")
+        p_imp.add_argument("out")
+        p_imp.add_argument("--t", type=float, required=True)
+        p_imp.add_argument("--freeze", type=float, default=0.12)
+        p_imp.add_argument("--zoom", type=float, default=1.18)
 
         args = ap.parse_args()
         if args.cmd == "probe":
@@ -670,6 +935,13 @@ def main() -> None:
             print(json.dumps(list_sfx_pack(), indent=2))
         elif args.cmd == "mix-sfx":
             print(json.dumps(mix_sfx(args.path, json.loads(args.events), args.out), indent=2))
+        elif args.cmd == "generate-sfx":
+            print(json.dumps(generate_sfx(args.prompt, args.out), indent=2))
+        elif args.cmd == "render-3d":
+            print(json.dumps(render_3d_prop(args.code, args.out, view=args.view), indent=2))
+        elif args.cmd == "anime-impact":
+            res = apply_anime_impact(args.path, args.out, args.t, freeze_sec=args.freeze, zoom=args.zoom)
+            print(json.dumps(res, indent=2))
         return
     if FastMCP is None:
         raise SystemExit("fastmcp is not installed; run with --cli or install fastmcp.")
